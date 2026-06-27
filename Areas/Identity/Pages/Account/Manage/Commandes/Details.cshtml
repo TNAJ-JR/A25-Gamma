@@ -1,0 +1,159 @@
+﻿@page "{id:int}"
+@model Projet.Areas.Identity.Pages.Account.Manage.Commandes.DetailsModel
+@using System.Globalization
+@using Projet.Extensions
+@using Projet.Helpers
+
+@{
+    ViewData["Title"] = $"Commande #{Model.Commande?.Id}";
+
+    var culture = (CultureInfo)CultureInfo.CreateSpecificCulture("fr-CA").Clone();
+    culture.NumberFormat.CurrencySymbol = "$";
+}
+
+@if (Model.Commande == null)
+{
+    <div class="alert alert-danger mt-4">
+        <i class="bi bi-x-circle"></i> Commande introuvable.
+    </div>
+}
+else
+{
+    <h2 class="mb-4"><i class="bi bi-receipt-cutoff me-2"></i>Commande #@Model.Commande.Id</h2>
+
+    <!-- Résumé -->
+    <div class="card shadow-sm mb-4 border-0">
+        <div class="card-body">
+            <div class="row text-center">
+
+                <div class="col-md-3 mb-3 mb-md-0">
+                    <p class="text-muted mb-1">Statut</p>
+                    <span class="badge bg-secondary fs-6">
+                        @(Model.Commande.MethodeReception == Projet.Models.Enums.MethodeReception.EnMagasin
+                                            ? Projet.Models.Enums.StatutCommande.Completee.GetDisplayName()
+                                            : Model.Commande.Statut.GetDisplayName())
+                    </span>
+                </div>
+
+                <div class="col-md-3 mb-3 mb-md-0">
+                    <p class="text-muted mb-1">Méthode de réception</p>
+                    <p class="fw-bold">
+                        @(
+                            Model.Commande.MethodeReception == Projet.Models.Enums.MethodeReception.Livraison
+                            ? "Livraison"
+                            : Model.Commande.MethodeReception == Projet.Models.Enums.MethodeReception.Cueillette
+                            ? "Cueillette"
+                            : "En magasin"
+                        )
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                @if (Model.Commande.MethodeReception == Projet.Models.Enums.MethodeReception.Livraison)
+                    {
+                        <p class="text-muted mb-1">Adresse de livraison</p>
+                        @if (!string.IsNullOrEmpty(Model.AdresseString))
+                        {
+                            <p class="fw-bold mb-0"><i class="bi bi-truck me-2"></i>@Model.AdresseString</p>
+                        }
+                        else
+                        {
+                            <p class="text-muted fst-italic">Adresse non disponible</p>
+                        }
+                    }
+
+                    @if (Model.Commande.MethodeReception == Projet.Models.Enums.MethodeReception.Cueillette)
+                    {
+                        <p class="text-muted mb-1">Adresse de ramassage</p>
+                        @if (!string.IsNullOrEmpty(Model.AdresseString))
+                        {
+                            <p class="fw-bold mb-0"><i class="bi bi-shop me-2"></i>@Model.AdresseString</p>
+                        }
+                        else
+                        {
+                            <p class="text-muted fst-italic">Adresse non disponible</p>
+                        }
+                    }
+
+                    @if (Model.Commande.MethodeReception == Projet.Models.Enums.MethodeReception.EnMagasin)
+                    {
+                        <p class="text-muted mb-1">Lieu d'achat</p>
+                        <p class="fw-bold mb-0"><i class="bi bi-shop-window me-2"></i>Commande effectuée en magasin</p>
+                    }
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0"><i class="bi bi-layers me-2"></i>Articles commandés</h5>
+        </div>
+
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-bordered align-middle mb-0 text-center">
+                <thead class="table-light">
+                    <tr>
+                        <th>Image</th>
+                        <th>Carte</th>
+                        <th>Langue</th>
+                        <th>Condition</th>
+                        <th>Prix unitaire</th>
+                        <th>Quantité achetée</th>
+                        <th>Quantité remboursée</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var l in Model.Commande.Lignes)
+                    {
+                        var quantiteeRemboursee = Model.QuantitesRemboursees[l.Id];
+                        <tr>
+                            <td>
+                                @if (!string.IsNullOrEmpty(l.UrlImage))
+                                {
+                                    <img style="width:120px;" src="@l.UrlImage" alt="@l.NomCarte" class="img-fluid" />
+                                }
+                            </td>
+                            <td>
+                                <strong>@l.NomCarte #@l.NumeroCarte</strong><br />
+                                <small class="text-muted">
+                                    @(l.EstFoil ? "Foil" : "Non Foil")
+                                </small>
+                            </td>
+                            <td>@l.Langue</td>
+                            <td>@l.ConditionCarte</td>
+                            <td>@l.PrixUnitaire.ToCAD()</td>
+                            <td>@l.Quantite</td>
+                            <td>
+                                @if (quantiteeRemboursee > 0)
+                                {
+                                    <span class="text-danger fw-bold">@quantiteeRemboursee</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mt-4 d-flex justify-content-between">
+        <a asp-page="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left me-2"></i>Retour à mes commandes
+        </a>
+
+        @if (!string.IsNullOrEmpty(Model.Commande.ReceiptUrl))
+        {
+            <a href="@Model.Commande.ReceiptUrl" target="_blank" class="btn btn-outline-secondary">
+                <i class="bi bi-file-earmark-text me-2"></i>Détails de la facturation
+            </a>
+        }
+    </div>
+}

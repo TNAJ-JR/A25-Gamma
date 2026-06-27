@@ -1,0 +1,42 @@
+﻿
+
+.login-bg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 12px;
+    background-color: #F1EBDC;
+}
+
+
+.card-login {
+    max-width: 600px;
+    width: 100%;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 16px 32px rgba(0,0,0,.08);
+}
+
+.card-login .card-header {
+    padding: 16px 20px;
+    background-color: white;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.btn-zone {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100px;
+}
+
+.btn-pill {
+    width: 70%;
+    border-radius: 9999px;
+}
+
+@media screen and (max-width: 576px) {
+    .btn-container {
+        white-space :nowrap;
+    }
+}

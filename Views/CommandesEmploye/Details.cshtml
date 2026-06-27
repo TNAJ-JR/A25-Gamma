@@ -1,0 +1,176 @@
+﻿@using Projet.Extensions
+@using Projet.Models
+@using Projet.Models.Enums
+@using Projet.Helpers
+@model Commande
+@using System.Globalization
+
+@{
+    ViewData["Title"] = $"Commande #{Model.Id}";
+    var culture = (CultureInfo)CultureInfo.CreateSpecificCulture("fr-CA").Clone();
+    culture.NumberFormat.CurrencySymbol = "$";
+
+    var quantitesRemboursees = ViewBag.QuantitesRemboursees as Dictionary<int, int>;
+
+    StatutCommande? nextStatus = null;
+
+    bool estEnMagasin = Model.MethodeReception == MethodeReception.EnMagasin;
+
+    if (!estEnMagasin)
+    {
+        if (Model.MethodeReception == MethodeReception.Cueillette)
+        {
+            nextStatus = Model.Statut switch
+            {
+                StatutCommande.EnAttenteDeTraitement => StatutCommande.EnPreparation,
+                StatutCommande.EnPreparation => StatutCommande.PretAuRamassage,
+                StatutCommande.PretAuRamassage => StatutCommande.Completee,
+                _ => null
+            };
+        }
+        else if (Model.MethodeReception == MethodeReception.Livraison)
+        {
+            nextStatus = Model.Statut switch
+            {
+                StatutCommande.EnAttenteDeTraitement => StatutCommande.EnPreparation,
+                StatutCommande.EnPreparation => StatutCommande.EnTransit,
+                StatutCommande.EnTransit => StatutCommande.Completee,
+                _ => null
+            };
+        }
+    }
+
+    var statutAffiche = estEnMagasin
+        ? StatutCommande.Completee
+        : Model.Statut;
+}
+
+<h2 class="mb-3">Commande #@Model.Id</h2>
+
+@if (TempData["StatusMessage"] != null)
+{
+    <div class="alert alert-info">@TempData["StatusMessage"]</div>
+}
+
+<div class="card mb-4 bg-white">
+    <div class="card-body row">
+        <div class="col-md-6">
+            <p><strong>Date :</strong> @Model.DateCreation.ToLocalTime().ToString("yyyy-MM-dd' / 'HH:mm")</p>
+            <p><strong>Client (courriel) :</strong> @Model.AdresseCourriel</p>
+            <p><strong>Méthode de réception :</strong> @Model.MethodeReception.GetDisplayName()</p>
+
+            @if(Model.AdresseId != null && Model.MethodeReception == MethodeReception.Livraison)
+            {
+                <p><strong>Adresse de livraison :</strong> @ViewBag.AdresseString</p>
+            }
+            @if (Model.AdresseId != null && Model.MethodeReception == MethodeReception.Cueillette)
+            {
+                <p><strong>Succursale :</strong> @ViewBag.AdresseString</p>
+            }
+
+        </div>
+
+        <div class="col-md-6">
+            <p><strong>Statut :</strong> @Model.Statut.GetDisplayName()</p>
+
+            @if (Model.Employe != null)
+            {
+                <p><strong>Dernière modification fait par :</strong> @(Model.Employe.User.Prenom + " " + Model.Employe.User.Nom)</p>
+            }
+            else
+            {
+                <p><strong>Dernière modification fait par :</strong> @("—")</p>
+            }
+
+            @if (nextStatus != null)
+            {
+                <form asp-action="AvancerStatut" method="post" class="mt-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn btn-secondary w-75 mb-3">
+                        Passer à : @nextStatus.Value.GetDisplayName()
+                    </button>
+                </form>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.ReceiptUrl))
+            {
+                <a href="@Model.ReceiptUrl" target="_blank" class=" btn btn-outline-secondary w-75 mt-2">Détails de la facturation</a>
+            }
+        </div>
+    </div>
+</div>
+
+<h4>Produits commandés</h4>
+
+@if (Model.Lignes == null || !Model.Lignes.Any())
+{
+    <div class="alert alert-warning">Aucune ligne pour cette commande.</div>
+}
+else
+{
+    <div class="table-responsive mb-4 text-center">
+        <table class="table table-bordered align-middle bg-white">
+            <thead class="table-light">
+                <tr>
+                    <th>Image</th>
+                    <th>Carte</th>
+                    <th>Langue</th>
+                    <th>Condition</th>
+                    <th>Finition</th>
+                    <th>Quantité commandée</th>
+                    <th>Quantité remboursée</th>
+                    <th>Prix unitaire</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var l in Model.Lignes)
+                {
+                    var quantiteRemboursee = quantitesRemboursees?[l.Id] ?? 0;
+
+                    <tr>
+                        <td style="width:120px">
+                            @if (!string.IsNullOrEmpty(l.UrlImage))
+                            {
+                                <img src="@l.UrlImage" alt="@l.NomCarte" class="img-fluid" />
+                            }
+                        </td>
+                        <td>
+                            <strong>@l.NomCarte</strong><br />
+                            <small>#@l.NumeroCarte</small>
+                        </td>
+                        <td>@l.Langue</td>
+                        <td>@l.ConditionCarte</td>
+                        <td>@(l.EstFoil ? "Foil" : "Non Foil")</td>
+                        <td>@l.Quantite</td>
+                        <td>
+                            @if (quantiteRemboursee > 0)
+                            {
+                                <strong class="text-danger">@quantiteRemboursee</strong>
+                            }
+                            else
+                            {
+                               <span class="text-muted">-</span>
+                            }
+                        </td>
+                        <td>@l.PrixUnitaire.ToCAD()</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<div class="d-flex justify-content-between mt-4">
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Retour à la liste
+    </a>
+
+    @if (!Model.EstTotalementRemboursee)
+    {
+        <a asp-action="Remboursement" asp-controller="CommandesEmploye" asp-route-id="@Model.Id" class="btn btn-danger">
+            Effectuer un remboursement
+        </a>
+    }
+
+</div>

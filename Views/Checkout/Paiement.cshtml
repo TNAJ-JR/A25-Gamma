@@ -1,0 +1,61 @@
+﻿@{
+    ViewData["Title"] = "Paiement";
+}
+
+<link rel="stylesheet" href="~/css/paiement.css">
+
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="p-3">
+            <div class="card shadow-lg">
+                <div class="card-header bg-secondary text-white">
+                    <h3 class="mb-0">
+                        <i class="bi bi-credit-card me-2"></i>
+                        Finaliser le paiement
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+
+                    <div id="loader" class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden loading-msg">Chargement...</span>
+                        </div>
+                        <p class="mt-3 loading-msg">Chargement du formulaire de paiement sécurisé...</p>
+                    </div>
+
+                    <div id="checkout"></div>
+                    <div class="mt-4 text-center">
+                        <a asp-controller="Checkout" asp-action="Index" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>
+                            Retour
+                        </a>
+                    </div>
+
+                    <div class="mt-4 text-center text-muted small">
+                        <i class=" txt-stripe bi bi-lock-fill me-1"></i>
+                        <span class="txt-stripe">Paiement sécurisé par <strong>Stripe</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script src="https://js.stripe.com/clover/stripe.js"></script>
+<script>
+    initialize();
+
+    async function initialize() {
+        const stripe = Stripe('@ViewBag.PublishableKey');
+
+        const checkout = await stripe.initEmbeddedCheckout({
+            clientSecret: '@ViewBag.ClientSecret',
+        });
+        const loader = document.getElementById('loader');
+        loader.style.display = 'none';
+
+        checkout.mount('#checkout');
+    }
+</script>
+

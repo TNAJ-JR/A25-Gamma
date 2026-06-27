@@ -1,0 +1,57 @@
+﻿@page
+@model AdressesModel
+@{
+    ViewData["Title"] = "Liste des adresses";
+}
+<div class="container row">
+    <h1 class="p-0">Liste des adresses</h1>
+    <a asp-page="CreateAdresse" class="btn btn-secondary mt-2 col-3">Ajouter une adresse</a>
+
+    @if (Model.Adresses != null && Model.Adresses.Any())
+    {
+        <table class="table table-hover table-sm border-secondary">
+            <thead>
+                <tr>
+                    <th colspan="2">Adresses</th>
+                </tr>
+            </thead>
+            <tbody>
+
+                @foreach (var item in Model.Adresses)
+                {
+                    <tr>
+                        <td class="text-capitalize">
+                            @Html.DisplayFor(modelItem => item.Numero) 
+                            @if (item.Appartement.HasValue && item.Appartement.Value > 0)
+                            {
+                                <text>- </text> @Html.DisplayFor(modelItem => item.Appartement); 
+                            }
+                            @Html.DisplayFor(modelItem => item.Rue),
+                            @Html.DisplayFor(modelItem => item.Ville), @Html.DisplayFor(modelItem => item.Province.Name),
+                            @Html.DisplayFor(modelItem => item.Pays.Name), @Html.DisplayFor(modelItem => item.CodePostal)
+                            @if (!string.IsNullOrEmpty(item.Description))
+                            {
+                                <br /><small class="text-muted" style="text-transform : none !important">@item.Description</small>
+                            }
+                        </td>
+                        <td class="text-end align-content-center">
+                            <div class="btn-group">
+                                <a asp-route-id="@item.Id" asp-page="EditAdresse" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                                <a class="btn btn-sm btn-outline-danger" asp-route-adresseid="@item.Id" asp-page-handler="DeleteAdresse" onclick="return confirm('Voulez-vous vraiment supprimer cette adresse ?');">Supprimer</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+    }
+    else
+    {
+        <h1 class="mt-3 lead">Vous n'avez pas d'adresses</h1>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,470 @@
+﻿@model Projet.ViewModels.RechercheAvanceeViewModel
+@using Projet.Models.Enums
+@using System.Text.Json
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@{
+    ViewData["Title"] = "Recherche avancée";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/recherche-avancee.css" asp-append-version="true" />
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+}
+
+<!--Bouton de retour en arrière-->
+<button onclick="goBack()" class="btn btn-secondary">Retour</button>
+
+<div class="m-3 p-3 main-container">
+
+    <h2>Recherche avancée</h2>
+
+    <form method="post" asp-action="Rechercher" asp-controller="RechercheAvancee" class="m-3 p-3 main-container">
+
+        <!--Première rangée : Nom et description-->
+        <div class="row g-2 mb-3">
+            <div class="col-md-6">
+                <label asp-for="Nom" class="form-label">Nom</label>
+                <input asp-for="Nom" class="form-control" placeholder="Nom de la carte" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Description" class="form-label">Description</label>
+                <input asp-for="Description" class="form-control" placeholder="Description de la carte" />
+            </div>
+        </div>
+
+        <!--Deuxième rangée : Prix et condition-->
+        <div class="row g-2 mb-3">
+            <!--Prix-->
+            <div class="col-md-6">
+                <label class="form-label">Prix</label>
+                <div class="d-flex align-items-center">
+                    <span class="me-2">Entre</span>
+                    <input asp-for="PrixMin" min="0" class="form-control"
+                           placeholder="ex. 0,00"
+                           type="number" inputmode="numeric" step="0.01" onkeypress="if(!/[0-9,]/.test(event.key)) event.preventDefault();" />
+                    <span class="mx-2">et</span>
+                    <input asp-for="PrixMax" min="0" class="form-control"
+                           placeholder="ex. 10,99"
+                           type="number" inputmode="numeric" step="0.01" onkeypress="if(!/[0-9,]/.test(event.key)) event.preventDefault();" />
+                </div>
+            </div>
+
+            <!--Condition-->
+            <div class="col-md-6">
+                <label asp-for="Conditions" class="form-label">Condition</label>
+                <select asp-for="Conditions" id="condition-select" class="form-select" multiple>
+                    @foreach (var condition in Model.ConditionsList)
+                    {
+                        <option value="@condition.Value">@condition.Text</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="section-divider my-4"></div>
+
+        <!--Série et super-type-->
+        <div class="row g-2 mb-3">
+            <!--Série-->
+            <div class="col-md-6">
+                <label asp-for="Series" class="form-label">Série</label>
+                <select asp-for="Series" id="serie-select" class="form-select" multiple>
+                    @foreach (var serie in Model.SeriesList)
+                    {
+                        <option value="@serie.Value">@serie.Text</option>
+                    }   
+                </select>
+            </div>
+
+            <!--Super-type-->
+            <div class="col-md-6">
+                <label asp-for="SuperTypes" class="form-label">Super-types</label>
+                <select asp-for="SuperTypes" id="supertype-select" class="form-select" multiple>
+                    @foreach (var supertype in Model.SuperTypesList)
+                    {
+                        <option value="@supertype.Value">@supertype.Text</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <!--Type et sous-type-->
+        <div class="row g-2 mb-3">
+            <!--Type-->
+            <div class="col-md-6">
+                <label asp-for="Types" class="form-label">Type</label>
+                <select asp-for="Types" id="type-select" class="form-select" multiple>
+                    @foreach (var type in Model.TypesList)
+                    {
+                        <option value="@type.Value">@type.Text</option>
+                    }
+                </select>
+            </div>
+
+            <!--Sous-type-->
+            <div class="col-md-6">
+                <label asp-for="SousTypes" class="form-label">Sous-types</label>
+                <select asp-for="SousTypes" id="soustype-select" class="form-select" multiple>
+                    @foreach (var soustype in Model.SousTypesList)
+                    {
+                        <option value="@soustype.Value">@soustype.Text</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="section-divider my-4">
+            <span>⚡ Mana</span>
+        </div>
+
+        <!--Coût en mana et couleurs-->
+        <div class="row g-2 mb-3">
+
+            <!--Coût en mana-->
+            <div class="col-md-6">
+                <label class="form-label">Coût en mana</label>
+
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <select id="manaSelect" class="form-select" style="max-width: 350px;">
+                        <option value="">-- Choisir --</option>
+                        @foreach (var cout in Model.CoutsManaList)
+                        {
+                            <option value="@cout.Value">@cout.Text</option>
+                        }
+                    </select>
+                    <button type="button" class="btn btn-secondary" id="ajouterMana">Ajouter</button>
+                </div>
+
+                <ul id="manaList" class="list-group"></ul>
+
+                <!-- Champ caché pour envoyer les valeurs -->
+                <div id="manaHiddenContainer"></div>
+            </div>
+
+            <!--Couleurs (checkbox)-->
+            <div class="col-md-6">
+                <label class="form-label">Couleurs</label>
+                <div class="mana-checkbox-group d-flex flex-wrap gap-3 mt-2">
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" name="Couleurs" id="blanc" value="W" />
+                        <img src="https://svgs.scryfall.io/card-symbols/W.svg" alt="Blanc" class="mana-symbol" />
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" name="Couleurs" id="bleu" value="U" />
+                        <img src="https://svgs.scryfall.io/card-symbols/U.svg" alt="Bleu" class="mana-symbol" />
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" name="Couleurs" id="noir" value="B" />
+                        <img src="https://svgs.scryfall.io/card-symbols/B.svg" alt="Noir" class="mana-symbol" />
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" name="Couleurs" id="rouge" value="R" />
+                        <img src="https://svgs.scryfall.io/card-symbols/R.svg" alt="Rouge" class="mana-symbol" />
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" name="Couleurs" id="vert" value="G" />
+                        <img src="https://svgs.scryfall.io/card-symbols/G.svg" alt="Vert" class="mana-symbol" />
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" name="Couleurs" id="incolore" value="C" />
+                        <img src="https://svgs.scryfall.io/card-symbols/C.svg" alt="Incolore" class="mana-symbol" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!--Coût mana normalisé -->
+        <div class="col-md-6">
+            <label class="form-label">Coût en mana normalisé</label>
+            <div class="d-flex align-items-center gap-2">
+                <select asp-for="OperateurCoutManaNormalise" class="form-select" style="max-width: 215px;">
+                    <option value="">--</option>
+                    <option value="@OperateurComparaison.Egal">égal à</option>
+                    <option value="@OperateurComparaison.PlusGrand">Plus grand que</option>
+                    <option value="@OperateurComparaison.PlusPetit">Plus petit que</option>
+                    <option value="@OperateurComparaison.PlusGrandOuEgal">Plus grand ou égal à</option>
+                    <option value="@OperateurComparaison.PlusPetitOuEgal">Plus petit ou égal à</option>
+                    <option value="@OperateurComparaison.Different">Différent de</option>
+                </select>
+                <input asp-for="CoutManaNormalise" type="number" min="0" class="form-control"
+                       onkeypress="if(!/[0-9]/.test(event.key)) event.preventDefault();"
+                       placeholder="ex. 2" />
+            </div>
+        </div>
+
+        <div class="section-divider my-4">
+            <span>⚫ Autres</span>
+        </div>
+
+        <!--Artiste et finition-->
+        <div class="row g-2 mb-3">
+
+            <!--Artiste-->
+            <div class="col-md-4">
+                <label asp-for="Artiste" class="form-label">Artiste</label>
+                <input asp-for="Artiste" class="form-control" placeholder="Nom de l'artiste" />
+            </div>
+
+            <!--Langue-->
+            <div class="col-md-4">
+                <label asp-for="Langues" class="form-label">Langue</label>
+                <select asp-for="Langues" id="langue-select" class="form-select" multiple>
+                    @foreach (var langue in Model.LanguesList)
+                    {
+                        <option value="@langue.Value">@langue.Text</option>
+                    }
+                </select>
+            </div>
+            <!--Finition-->
+            <div class="col-md-4">
+                <label class="form-label">Finition</label>
+                <div class="d-flex flex-wrap gap-3 mt-2">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="Finitions" id="nonfoil" value="nonfoil" />
+                        <label class="form-check-label" for="nonfoil">
+                            Non-foil
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="Finitions" id="foil" value="foil" />
+                        <label class="form-check-label" for="foil">
+                            Foil
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!--Force et Résistance-->
+        <div class="row g-2 mb-3">
+            <!--Force-->
+            <div class="col-md-6">
+                <label class="form-label">Force</label>
+                <div class="d-flex align-items-center gap-2">
+                    <select asp-for="OperateurForce" class="form-select" style="max-width: 215px;">
+                        <option value="">--</option>
+                        <option value="@OperateurComparaison.Egal">égal à</option>
+                        <option value="@OperateurComparaison.PlusGrand">Plus grand que</option>
+                        <option value="@OperateurComparaison.PlusPetit">Plus petit que</option>
+                        <option value="@OperateurComparaison.PlusGrandOuEgal">Plus grand ou égal à</option>
+                        <option value="@OperateurComparaison.PlusPetitOuEgal">Plus petit ou égal à</option>
+                        <option value="@OperateurComparaison.Different">Différent de</option>
+                    </select>
+                    <input asp-for="Force" type="number" min="0" class="form-control"
+                           onkeypress="if(!/[0-9]/.test(event.key)) event.preventDefault();"
+                           placeholder="ex. 2" />
+                </div>
+            </div>
+
+            <!--Résistance-->
+            <div class="col-md-6">
+                <label class="form-label">Résistance</label>
+                <div class="d-flex align-items-center gap-2">
+                    <select asp-for="OperateurResistance" class="form-select" style="max-width: 215px;">
+                        <option value="">--</option>
+                        <option value="@OperateurComparaison.Egal">égal à</option>
+                        <option value="@OperateurComparaison.PlusGrand">Plus grand que</option>
+                        <option value="@OperateurComparaison.PlusPetit">Plus petit que</option>
+                        <option value="@OperateurComparaison.PlusGrandOuEgal">Plus grand ou égal à</option>
+                        <option value="@OperateurComparaison.PlusPetitOuEgal">Plus petit ou égal à</option>
+                        <option value="@OperateurComparaison.Different">Différent de</option>
+                    </select>
+                    <input asp-for="Resistance" type="number" min="0" class="form-control"
+                           onkeypress="if(!/[0-9]/.test(event.key)) event.preventDefault();"
+                           placeholder="ex. 2" />
+                </div>
+            </div>
+        </div>
+
+        <!--Loyauté-->
+        <div class="row g-2 mb-3">
+            <div class="col-md-6">
+                <label class="form-label">Loyauté (Planeswalker)</label>
+                <div class="d-flex align-items-center gap-2">
+                    <select asp-for="OperateurLoyaute" class="form-select" style="max-width: 215px;">
+                        <option value="">--</option>
+                        <option value="@OperateurComparaison.Egal">égal à</option>
+                        <option value="@OperateurComparaison.PlusGrand">Plus grand que</option>
+                        <option value="@OperateurComparaison.PlusPetit">Plus petit que</option>
+                        <option value="@OperateurComparaison.PlusGrandOuEgal">Plus grand ou égal à</option>
+                        <option value="@OperateurComparaison.PlusPetitOuEgal">Plus petit ou égal à</option>
+                        <option value="@OperateurComparaison.Different">Différent de</option>
+                    </select>
+                    <input asp-for="Loyaute" type="number" min="0" class="form-control"
+                           onkeypress="if(!/[0-9]/.test(event.key)) event.preventDefault();"
+                           placeholder="ex. 2" />
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Promotion</label>
+                <div class="d-flex flex-wrap gap-4 mt-2">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" asp-for="EstEnPromotion" />
+                        <label class="form-check-label" asp-label-for="EstEnPromotion">
+                            En promotion
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-12 d-flex gap-2">
+                @if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Gerant))
+                {
+                    var promotionSelectedId = HttpContextAccessor.HttpContext?.Session.GetInt32("PromotionEditId") ?? 0;
+                    <select class="form-select" asp-for="Promotion" style="max-width: 500px;">
+                        <option value="0" selected="@(0 == promotionSelectedId)">--Nouvelle promotion--</option>
+                        @foreach (var promotionItem in Model.PromotionsList)
+                        {
+                                <option value="@promotionItem.Value" selected="@(promotionSelectedId == int.Parse(promotionItem.Value))">@promotionItem.Text</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-success mb-auto" name="AjouterAPromotion" value="true">Ajouter dans la promotion</button>
+                }
+                <div class="ms-auto">
+                    <button type="reset" class="btn btn-secondary">Réinitialiser</button>
+                    <button type="submit" class="btn btn-rechercher">Rechercher</button>
+                </div>
+                
+            </div>
+        </div>
+
+    </form>
+</div>
+
+@section Scripts {
+    <!--jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!--Select2 JS (Pour le dropdown multiselection)-->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        //Bouton de retour en arrière
+        function goBack() {
+            history.go(-1);
+        }
+
+        //Bouton de réinitialisation
+        $('form').on('reset', function () {
+
+            setTimeout(function() {
+                
+                $('#Nom').val('');
+                        $('#Description').val('');
+                manaValues = [];
+                $('#manaList, #manaHiddenContainer').empty();
+                $('#manaSelect').val('');
+
+                $('input[name="Couleurs"], input[name="Finitions"]').prop('checked', false);
+
+                $('#condition-select, #serie-select, #supertype-select, #type-select, #soustype-select, #langue-select')
+                    .val(null).trigger('change');
+
+                $('#Force, #Resistance, #Loyaute').val('');
+                $('#OperateurForce, #OperateurResistance, #OperateurLoyaute').val('');
+                $('#PrixMin, #PrixMax').val('');
+                $('#CoutManaNormalise').val('');
+                $('#OperateurCoutManaNormalise').val('');
+                $('#Artiste').val('');
+            }, 0);
+        });
+
+        $(document).ready(function() {
+
+            // Restaurer les couleurs sélectionnées
+            @if (Model?.Couleurs != null && Model.Couleurs.Any())
+            {
+                    <text>
+                    @foreach (var couleur in Model.Couleurs)
+                    {
+                            @:$('input[name="Couleurs"][value="@couleur"]').prop('checked', true);
+                    }
+                    </text>
+            }
+
+            // Restaurer les finitions sélectionnées
+            @if (Model?.Finitions != null && Model.Finitions.Any())
+            {
+                    <text>
+                    @foreach (var finition in Model.Finitions)
+                    {
+                            @:$('input[name="Finitions"][value="@finition"]').prop('checked', true);
+                    }
+                    </text>
+            }
+
+            // Initialiser Select2
+            $('#condition-select, #serie-select, #supertype-select, #type-select, #soustype-select, #langue-select').select2({
+                closeOnSelect: true,
+                theme: 'bootstrap-5',
+                placeholder: '--Choisir--',
+                language: {
+                    noResults: function() { return "Aucun résultat trouvé"; },
+                    searching: function() { return "Recherche en cours..."; }
+                }
+            });
+
+            // Placeholders
+            $('#condition-select').data('select2').$container.find('.select2-selection__placeholder').text('Sélectionnez une ou plusieurs conditions');
+            $('#serie-select').data('select2').$container.find('.select2-selection__placeholder').text('Sélectionnez une ou plusieurs séries');
+            $('#supertype-select').data('select2').$container.find('.select2-selection__placeholder').text('Sélectionnez un ou plusieurs super-types');
+            $('#type-select').data('select2').$container.find('.select2-selection__placeholder').text('Sélectionnez un ou plusieurs types');
+            $('#soustype-select').data('select2').$container.find('.select2-selection__placeholder').text('Sélectionnez un ou plusieurs sous-types');
+            $('#langue-select').data('select2').$container.find('.select2-selection__placeholder').text('Sélectionnez une ou plusieurs langues');
+
+            // -------- Gestion du coût en mana -----------
+
+            let manaValues = @if (Model?.CoutsMana != null && Model.CoutsMana.Any()) {
+            <text>@Html.Raw(JsonSerializer.Serialize(Model.CoutsMana))</text>
+        } else
+        {
+
+            <text>[]</text>
+        }
+
+
+        // Restaurer les coûts de mana sauvegardés
+        manaValues.forEach(function(valeur) {
+            const texte = $('#manaSelect option[value="' + valeur + '"]').text();
+            $('#manaList').append(`
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    ${texte}
+                    <button type="button" class="btn btn-sm btn-outline-danger supprimerMana" data-value="${valeur}">✕</button>
+                </li>
+            `);
+            $('#manaHiddenContainer').append(`<input type="hidden" name="CoutsMana" value="${valeur}" />`);
+        });
+
+        $('#ajouterMana').on('click', function() {
+            const valeur = $('#manaSelect').val();
+            const texte = $('#manaSelect option:selected').text();
+            if (!valeur) return;
+
+            manaValues.push(valeur);
+            $('#manaList').append(`
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    ${texte}
+                    <button type="button" class="btn btn-sm btn-outline-danger supprimerMana" data-value="${valeur}">✕</button>
+                </li>
+            `);
+            $('#manaHiddenContainer').append(`<input type="hidden" name="CoutsMana" value="${valeur}" />`);
+            $('#manaSelect').val('');
+        });
+
+        $(document).on('click', '.supprimerMana', function() {
+            const valeur = $(this).data('value');
+            manaValues = manaValues.filter(v => v !== valeur);
+            $(this).closest('li').remove();
+            $('#manaHiddenContainer input[name="CoutsMana"][value="' + valeur + '"]').first().remove();
+        });
+
+        $('form').on('reset', function() {
+            manaValues = [];
+            $('#manaList, #manaHiddenContainer').empty();
+            $('#manaSelect').val('');
+        });
+    });
+</script>
+}

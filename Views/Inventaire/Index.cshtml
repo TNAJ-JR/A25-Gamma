@@ -1,0 +1,442 @@
+﻿@model Projet.ViewModels.Inventaire.InventaireIndexViewModel
+@{
+    ViewData["Title"] = "Gestion d'inventaire";
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+    var warningMessage = TempData["Warning"] as string;
+    var infoMessage = TempData["Info"] as string;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/inventaire.css" />
+}
+
+<div class="container-inventaire my-4">
+    <div class="mb-3">
+        <h1 style="margin: 0;">@ViewData["Title"]</h1>
+    </div>
+
+    <!-- Messages de notification -->
+    @if (!string.IsNullOrEmpty(successMessage))
+    {
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="alert alert-success alert-dismissible fade show" id="successAlert" role="alert">
+                    <i class="bi bi-check-circle"></i> @successMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="bi bi-exclamation-triangle"></i> @errorMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(warningMessage))
+    {
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill"></i> @warningMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(infoMessage))
+    {
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    <i class="bi bi-info-circle"></i> @infoMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Barre de recherche/filtres -->
+    <form method="get" class="row g-2 align-items-end mb-3">
+                <input type="hidden" name="sortBy" value="@Model.SortBy" />
+                <input type="hidden" name="sortDesc" value="@Model.SortDesc" />
+                <div class="col-md-4">
+                    <label asp-for="NomCarte" class="form-label">Nom</label>
+                    <input type="text" class="form-control" asp-for="NomCarte" placeholder="Rechercher par nom de carte...">
+                </div>
+                <div class="col-md-3">
+                    <label for="serie" class="form-label">Série</label>
+                    <select class="form-select" id="serie" name="serie">
+                        <option value="">Toutes les séries</option>
+                        @foreach (var serieItem in Model.SeriesDisponibles)
+                        {
+                            @if (Model.Serie == serieItem)
+                            {
+                                <option value="@serieItem" selected>@serieItem</option>
+                            }
+                            else
+                            {
+                                <option value="@serieItem">@serieItem</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="filtreInventaire" class="form-label">Filtre</label>
+                    <select class="form-select" id="filtreInventaire" name="filtreInventaire">
+                        @{
+                            var filtreNormalise = string.IsNullOrEmpty(Model.FiltreInventaire) ? "toutes" : Model.FiltreInventaire.ToLowerInvariant();
+                        }
+                        @if (filtreNormalise == "toutes")
+                        {
+                            <option value="toutes" selected>Toutes</option>
+                        }
+                        else
+                        {
+                            <option value="toutes">Toutes</option>
+                        }
+                        @if (filtreNormalise == "eninventaireseulement")
+                        {
+                            <option value="enInventaireSeulement" selected>En inventaire seulement</option>
+                        }
+                        else
+                        {
+                            <option value="enInventaireSeulement">En inventaire seulement</option>
+                        }
+                    </select>
+                </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-secondary">Rechercher</button>
+        </div>
+        <div class="col-auto">
+                    <a href="@Url.Action("Index")" class="btn btn-outline-secondary">Effacer</a>
+                </div>
+            </form>
+
+    <!-- Tableau d'inventaire -->
+    <form id="inventaireForm" asp-action="Save" method="post">
+        @Html.AntiForgeryToken()
+        
+            <input type="hidden" asp-for="NomCarte" />
+            <input type="hidden" asp-for="Serie" />
+            <input type="hidden" asp-for="PageCourante" />
+            <input type="hidden" asp-for="SortBy" />
+            <input type="hidden" asp-for="SortDesc" />
+        
+        <!-- Bouton de sauvegarde aligné avec les boutons du haut -->
+        <div class="d-flex justify-content-end mb-3">
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-check-circle"></i> Confirmer les modifications
+            </button>
+        </div>
+        
+        <div class="card shadow-sm rounded-3">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>
+                                <a href="@Url.Action("Index", new { nomCarte = Model.NomCarte, serie = Model.Serie, filtreInventaire = Model.FiltreInventaire, page = 1, sortBy = "nom", sortDesc = Model.SortBy == "nom" && !Model.SortDesc })" class="text-decoration-none" style="color: #5b3924;">
+                                    Carte
+                                    @if (Model.SortBy == "nom")
+                                    {
+                                        <i class="bi bi-arrow-@(Model.SortDesc ? "down" : "up")"></i>
+                                    }
+                                </a>
+                            </th>
+                            <th>
+                                <a href="@Url.Action("Index", new { nomCarte = Model.NomCarte, serie = Model.Serie, filtreInventaire = Model.FiltreInventaire, page = 1, sortBy = "serie", sortDesc = Model.SortBy == "serie" && !Model.SortDesc })" class="text-decoration-none" style="color: #5b3924;">
+                                    Série
+                                    @if (Model.SortBy == "serie")
+                                    {
+                                        <i class="bi bi-arrow-@(Model.SortDesc ? "down" : "up")"></i>
+                                    }
+                                </a>
+                            </th>
+                            <th>Langue</th>
+                            <th>Numéro</th>
+                            <th>Condition</th>
+                            <th>Max / client</th>
+                            <th>Quantité</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Items.Any())
+                        {
+                            @for (var i = 0; i < Model.Items.Count; i++)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            @{
+                                                // Utiliser ForeignDataId si disponible, sinon trouver une ForeignData appropriée selon EstFoil
+                                                int foreignDataIdForLink = Model.Items[i].ForeignDataId ?? 
+                                                    (Model.Items[i].EstFoil 
+                                                        ? Model.Items[i].ForeignDatasDisponibles.FirstOrDefault(fd => fd.AFoilDisponible)?.ForeignDataId 
+                                                        : Model.Items[i].ForeignDatasDisponibles.FirstOrDefault(fd => fd.ANonFoilDisponible)?.ForeignDataId) 
+                                                    ?? Model.Items[i].ForeignDatasDisponibles.FirstOrDefault()?.ForeignDataId ?? 0;
+                                            }
+                                            @if (foreignDataIdForLink > 0)
+                                            {
+                                                <a href="@Url.Action("Details", "Carte", new { foreignDataId = foreignDataIdForLink, foil = Model.Items[i].EstFoil })">
+                                                    <img src="@Model.Items[i].ImageUrl" alt="@Model.Items[i].NomCarte" 
+                                                         class="me-3 carte-image">
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <img src="@Model.Items[i].ImageUrl" alt="@Model.Items[i].NomCarte" 
+                                                     class="me-3 carte-image">
+                                            }
+                                            <div>
+                                                <div class="fw-bold" style="font-size: 1.1rem;">@Model.Items[i].NomCarte</div>
+                                                <div class="text-muted" style="font-size: 0.95rem; margin-top: 4px;">@Model.Items[i].Rarete</div>
+                                                <div style="margin-top: 6px;">
+                                                    <span style="background-color: yellow; padding: 4px 8px; border-radius: 4px; font-size: 0.9rem; font-weight: 600;">
+                                                    @(Model.Items[i].EstFoil ? "Foil" : "Non-Foil")
+                                                    </span>
+                                                </div>
+                                                <input type="hidden" asp-for="Items[i].CarteJeuId" />
+                                                <input type="hidden" asp-for="Items[i].InventaireCarteId" />
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td style="font-size: 1rem;">@Model.Items[i].Serie</td>
+                                    <td>
+                                        <select asp-for="Items[i].LangueId" 
+                                                class="form-select form-select-sm langue-select"
+                                                data-inventaire-carte-id="@(Model.Items[i].InventaireCarteId ?? 0)"
+                                                data-carte-jeu-id="@Model.Items[i].CarteJeuId"
+                                                data-initial-langue-id="@(Model.Items[i].LangueId ?? 0)">
+                                            @if (!Model.Items[i].LangueId.HasValue)
+                                            {
+                                                <option value="">-- Sélectionner une langue --</option>
+                                            }
+                                            @foreach (var langue in Model.Items[i].LanguesDisponibles)
+                                            {
+                                                <option value="@langue.LangueId" 
+                                                        selected="@(langue.LangueId == Model.Items[i].LangueId)">
+                                                    @langue.NomLangue
+                                                </option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select asp-for="Items[i].ForeignDataId" 
+                                                class="form-select form-select-sm numero-select"
+                                                data-inventaire-carte-id="@(Model.Items[i].InventaireCarteId ?? 0)"
+                                                data-carte-jeu-id="@Model.Items[i].CarteJeuId"
+                                                data-langue-id="@(Model.Items[i].LangueId ?? 0)"
+                                                data-initial-foreign-data-id="@(Model.Items[i].ForeignDataId ?? 0)">
+                                            @if (!Model.Items[i].ForeignDataId.HasValue)
+                                            {
+                                                <option value="">-- Sélectionner un numéro --</option>
+                                            }
+                                            @foreach (var fd in Model.Items[i].ForeignDatasDisponibles)
+                                            {
+                                                <option value="@fd.ForeignDataId" 
+                                                        selected="@(fd.ForeignDataId == Model.Items[i].ForeignDataId)"
+                                                        data-a-foil="@fd.AFoilDisponible"
+                                                        data-a-non-foil="@fd.ANonFoilDisponible"
+                                                        data-numero="@fd.NumeroCarte"
+                                                        data-langue-id="@fd.LangueId"
+                                                        style="@(fd.LangueId != Model.Items[i].LangueId ? "display:none;" : "")">
+                                                    @fd.NumeroCarte
+                                                </option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="hidden" asp-for="Items[i].EstFoil" />
+                                        <select asp-for="Items[i].ConditionId" 
+                                                class="form-select form-select-sm condition-select"
+                                                data-inventaire-carte-id="@(Model.Items[i].InventaireCarteId ?? 0)"
+                                                data-initial-condition-id="@Model.Items[i].ConditionId"
+                                                data-foreign-data-id="@(Model.Items[i].ForeignDataId ?? 0)">
+                                            @foreach (var condition in Model.ConditionsDisponibles)
+                                            {
+                                                <option value="@condition.Id" 
+                                                        selected="@(condition.Id == Model.Items[i].ConditionId)">
+                                                    @condition.Nom
+                                                </option>
+                                            }
+                                        </select>
+                                        <input type="hidden" asp-for="Items[i].ConditionId" />
+                                    </td>
+                                    <td style="width: 140px;">
+                                        @if (Model.IsGerant)
+                                        {
+                                            <div class="input-group input-group-sm">
+                                                <input asp-for="Items[i].MaxClient"
+                                                       class="form-control text-center"
+                                                       type="number"
+                                                       min="1"
+                                                       value="@Model.Items[i].MaxClient"
+                                                       data-max-initial="@Model.Items[i].MaxClientInitial"
+                                                       aria-label="Max par client" />
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="form-control-plaintext text-center fw-semibold">
+                                                @Model.Items[i].MaxClient
+                                            </div>
+                                            <input asp-for="Items[i].MaxClient" type="hidden" />
+                                        }
+                                        <input asp-for="Items[i].MaxClientInitial" type="hidden" />
+                                    </td>
+                                    <td>
+                                        <div class="input-group" style="width: 160px; margin: 0 auto;">
+                                            <button class="btn btn-outline-secondary" type="button" 
+                                                    onclick="decrementQuantity(@i)" 
+                                                    id="btn-decrement-@i"
+                                                    style="font-size: 1.1rem; padding: 0.5rem 0.75rem;">
+                                                <i class="bi bi-dash"></i>
+                                            </button>
+                                            <input asp-for="Items[i].Quantite" 
+                                                   class="form-control text-center quantite-input" 
+                                                   type="number" 
+                                                   min="0"
+                                                   value="@Model.Items[i].Quantite"
+                                                   data-quantite-initiale="@Model.Items[i].QuantiteInitiale"
+                                                   oninput="handleQuantiteInput(this)"
+                                                   onkeydown="if(event.key === '-' || event.key === 'e' || event.key === 'E' || event.key === '+') event.preventDefault()"
+                                                   id="quantite-@i" 
+                                                   data-row-index="@i"
+                                                   data-carte-jeu-id="@Model.Items[i].CarteJeuId"
+                                                   data-inventaire-carte-id="@(Model.Items[i].InventaireCarteId ?? 0)"
+                                                   style="font-size: 1.1rem; font-weight: 600; padding: 0.5rem;" />
+                                            <input asp-for="Items[i].QuantiteInitiale" 
+                                                   type="hidden" 
+                                                   class="quantite-initiale-input" 
+                                                   id="quantite-initiale-@i" 
+                                                   data-row-index="@i"
+                                                   data-carte-jeu-id="@Model.Items[i].CarteJeuId"
+                                                   data-inventaire-carte-id="@(Model.Items[i].InventaireCarteId ?? 0)" 
+                                                   value="@Model.Items[i].QuantiteInitiale" />
+                                            <input asp-for="Items[i].AFoilDisponible" type="hidden" />
+                                            <input asp-for="Items[i].ANonFoilDisponible" type="hidden" />
+                                            <span asp-validation-for="Items[i].Quantite" class="text-danger"></span>
+                                            <button class="btn btn-outline-secondary" type="button" 
+                                                    onclick="incrementQuantity(@i)"
+                                                    style="font-size: 1.1rem; padding: 0.5rem 0.75rem;">
+                                                <i class="bi bi-plus"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">
+                                    Aucune carte trouvée dans l'inventaire.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </form>
+
+    <!-- Pagination -->
+    @if ((Model?.TotalPages ?? 0) > 1)
+    {
+        <nav class="mt-4" aria-label="Pagination inventaire">
+            <ul class="pagination justify-content-center">
+                @{
+                    var page = Model?.PageCourante ?? 1;
+                    var totalPages = Model?.TotalPages ?? 1;
+
+                    string PageUrl(int i) => Url.Action("Index", "Inventaire", new
+                    {
+                        nomCarte = Model?.NomCarte,
+                        serie = Model?.Serie,
+                        filtreInventaire = Model?.FiltreInventaire,
+                        sortBy = Model?.SortBy,
+                        sortDesc = Model?.SortDesc,
+                        page = i
+                    });
+
+                    const int windowSize = 7;
+                    int half = windowSize / 2;
+                    int start = Math.Max(1, page - half);
+                    int end = Math.Min(totalPages, start + windowSize - 1);
+                    if (end - start + 1 < windowSize)
+                    {
+                        start = Math.Max(1, end - windowSize + 1);
+                    }
+
+                    bool hasPrev = page > 1;
+                    bool hasNext = page < totalPages;
+                }
+
+                <li class="page-item @(hasPrev ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasPrev ? PageUrl(1) : "#")">&laquo;&laquo;</a>
+                </li>
+
+                <li class="page-item @(hasPrev ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasPrev ? PageUrl(page - 1) : "#")">&laquo;</a>
+                </li>
+
+                @if (start > 1)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+
+                @for (int i = start; i <= end; i++)
+                {
+                    var active = i == page ? "active" : "";
+                    <li class="page-item @active">
+                        <a class="page-link" href="@PageUrl(i)">@i</a>
+                    </li>
+                }
+
+                @if (end < totalPages)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+
+                <li class="page-item @(hasNext ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasNext ? PageUrl(page + 1) : "#")">&raquo;</a>
+                </li>
+
+                <li class="page-item @(hasNext ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasNext ? PageUrl(totalPages) : "#")">&raquo;&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Faire disparaître le message de succès après 5 secondes
+        document.addEventListener('DOMContentLoaded', function() {
+            const successAlert = document.getElementById('successAlert');
+            if (successAlert) {
+                setTimeout(function() {
+                    const bsAlert = new bootstrap.Alert(successAlert);
+                    bsAlert.close();
+                }, 5000);
+            }
+        });
+        
+        // Passer IsGerant à JavaScript
+        window.isGerant = @(Model.IsGerant ? "true" : "false");
+    </script>
+    <script src="~/js/inventaire.js"></script>
+}
+
+

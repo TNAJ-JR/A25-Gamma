@@ -1,0 +1,202 @@
+﻿@using Projet.Models.Carte
+@using Projet.ViewModels.Home
+@model HomeIndexViewModel
+@{
+    ViewData["Title"] = "Accueil";
+}
+<link rel="stylesheet" href="~/css/home.css" />
+<div class="container text-center">
+    <div class="row">
+        <div class="col img-logo">
+            <img src="~/images/logo.png" class="img-fluid" style="width:15em"/>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col">
+            <p class="lead">Une entreprise florissante depuis 1996, fondée <strong>par</strong> des joueurs <strong>pour</strong> des joueurs!</p>
+        </div>
+    </div>
+    <!--Barre de recherche rapide-->
+    <form asp-controller="Results" asp-action="Index" method="get" class="input-search-row mb-1 d-flex position-relative" id="searchForm">
+        <input type="text"
+               id="searchInput"
+               name="q"
+               class="form-control input-search"
+               placeholder="Rechercher un produit..." />
+        <ul id="suggestions" class="list-group"></ul>
+        <button type="submit" class="btn btn-pill btn-secondary btn-search ms-2">
+            <i class="bi bi-search"></i>
+        </button>
+    </form>
+    
+    <!--Bouton vers la recherche avancée-->
+    <a asp-action="Index" asp-controller="RechercheAvancee" class="btn btn-secondary btn-principal">Recherche avancée</a>
+    @if (Model.Promotions.Any())
+    {
+        <!--Section cartes en promotion-->
+        <div class="row row-promo">
+            <div class="d-flex justify-content-between align-items-center px-3">
+                <p class="m-0"><strong>Cartes en promotion :</strong></p>
+                <a class="btn btn-secondary btn-principal" asp-action="Promotions">Voir tous nos produits en promotion</a>
+            </div>
+
+            <!-- Carousel for promotions -->
+            <div class="col">
+                <div id="carouselExampleControls" class="carousel carousel-dark slide" data-bs-ride="carousel">
+                    <div class="carousel-inner">
+                        @{
+                            var promotions = Model.Promotions.OrderByDescending(p => p.DateFin).ToList();
+                        }
+
+                        @for (int promoIndex = 0; promoIndex < promotions.Count; promoIndex++)
+                        {
+                            var promotion = promotions[promoIndex];
+
+                            <div class="carousel-item @(promoIndex == 0 ? "active" : "")">
+                                <!-- Description promotion -->
+                                <div class="text-center mb-4">
+                                    <div class="lead">
+                                        @Html.Raw(promotion.Texte)
+                                    </div>
+                                </div>
+
+                                <!-- Cards wrapper -->
+                                <div class="cards-wrapper">
+                                    @{
+                                        var idsCartes = new List<int>([0]);//L'id 0 pour ne pas essayer de mettre une carte invalide
+                                    }
+                                    @for (int i = 0; i < 4; i++)
+                                    {
+                                        int carteAttempt = i;
+                                        ForeignDataPromotion? promotionCarte = null;
+                                        ForeignData? carte = null;
+                                        bool forceLoop = true;
+                                        do
+                                        {
+                                            carteAttempt++;
+                                            if (carteAttempt >= promotion.PromotionForeignDatas.Count)
+                                            {
+                                                break;
+                                            }
+                                            promotionCarte = promotion.PromotionForeignDatas.ElementAtOrDefault(carteAttempt);
+                                            if (promotionCarte == null)
+                                            {
+                                                forceLoop = true;
+                                                continue;
+                                            }
+                                            carte = promotionCarte.ForeignData;
+                                            if (carte == null)
+                                            {
+                                                forceLoop = true;
+                                                continue;
+                                            }
+                                            forceLoop = false;
+                                        } while (forceLoop || idsCartes.Contains(carte!.CarteJeuId));
+
+                                        if (carte == null || promotionCarte == null)
+                                        {
+                                            break;//Il n'y a plus de cartes à montrer
+                                        }
+                                        idsCartes.Add(carte.CarteJeuId);
+                                        <div class="card">
+                                            @*Puisque ce n'est pas important quelle carte sont montré dans la promotion, nous montrons la version foil si elle existe*@
+                                            <a asp-controller="Carte" asp-action="Details" asp-route-foreignDataId="@carte.Id" asp-route-foil="@promotionCarte.InclutFoil" class="text-decoration-none text-dark">
+                                                <div class="image-wrapper mt-2">
+                                                    <img src="@carte.UrlImage" class="img-fluid" />
+                                                </div>
+                                                <div class="card-body text-center">
+                                                    @if (@promotionCarte.InclutFoil)
+                                                    {
+                                                        <h5 class="card-title">@carte.NomCarte <span class="text-dark ms-1" title="Carte Foil">★</span></h5>
+                                                        <p class="card-price">
+                                                            <span class="original-price">@carte.PrixFoil$</span>
+                                                            <span class="discount-price">@((Math.Round((carte.PrixFoil * (1 - promotion.Rabais)) ?? 0.00, 2)).ToString("0.00"))$</span>
+                                                            <span class="discount-percentage">-@(promotion.Rabais * 100)%</span>
+                                                        </p>
+                                                    }
+                                                    else
+                                                    {
+                                                        <h5 class="card-title">@carte.NomCarte</h5>
+                                                        <p class="card-price">
+                                                            <span class="original-price">@carte.PrixNonFoil$</span>
+                                                            <span class="discount-price">@((Math.Round((carte.PrixNonFoil * (1 - promotion.Rabais)) ?? 0.00, 2)).ToString("0.00"))$</span>
+                                                            <span class="discount-percentage">-@(promotion.Rabais * 100)%</span>
+                                                        </p>
+                                                    }
+                                                </div>
+                                            </a>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleControls" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Previous</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleControls" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Next</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!--Recherche rapide-->
+    <script>
+        $(function () {
+            var suggestUrl = '@Url.Action("Suggest", "Home")';
+            var resultsUrl = '@Url.Action("Index", "Results")';
+            var debounceTimer;
+
+            $('#searchInput').on('input', function () {
+                clearTimeout(debounceTimer);
+
+                var term = $(this).val().trim();
+
+                if (term.length < 3) {
+                    $('#suggestions').empty();
+                    return;
+                }
+
+            debounceTimer = setTimeout(function () {
+                $.getJSON(suggestUrl, { term: term })
+                    .done(function (data) {
+                        var $ul = $('#suggestions').empty();
+
+                        data.forEach(function (item) {
+                            var value = (typeof item === 'string') ? item : (item.Nom);
+                            var $li = $('<li>')
+                                .addClass('list-group-item list-group-item-action')
+                                .text(value);
+                            $ul.append($li);
+                        });
+                    })
+                    .fail(function (status, err) {
+                        console.error('Erreur Suggest:', status, err);
+                    });
+            }, 200); 
+        });
+
+            $('#suggestions').on('click', 'li', function (e) {
+                e.stopPropagation(); // empêche le handler document.click de vider la liste avant la redirection
+                var selected = $(this).text();
+                $('#searchInput').val(selected);
+                // Redirection directe vers /Results/Index?q=<selected>
+                window.location.href = resultsUrl + '?q=' + encodeURIComponent(selected);
+            });
+
+            // Cacher la liste si clic en dehors du formulaire
+            $(document).on('click', function (e) {
+                if (!$(e.target).closest('#searchForm').length) {
+                    $('#suggestions').empty();
+                }
+            });
+        });
+    </script>
+}

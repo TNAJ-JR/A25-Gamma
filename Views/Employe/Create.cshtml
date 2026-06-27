@@ -1,0 +1,136 @@
+﻿@using Projet.ViewModels.Employe
+@using Projet.Models
+@model EmployeAjouterVM
+
+@{
+    ViewData["Title"] = "Créer un(e) employé(e)";
+    if (string.IsNullOrWhiteSpace(Model.Role)) Model.Role = Roles.Employe;
+}
+
+<h1 class="mb-3">Créer un(e) employé(e)</h1>
+
+<form asp-action="Create" method="post" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div class="row g-3">
+   
+        <div class="col-md-6">
+            <label asp-for="Nom" class="form-label"></label>
+            <input asp-for="Nom" class="form-control" placeholder="Nom" />
+            <span asp-validation-for="Nom" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label asp-for="Prenom" class="form-label"></label>
+            <input asp-for="Prenom" class="form-control" placeholder="Prénom" />
+            <span asp-validation-for="Prenom" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" placeholder="Courriel professionnel" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+
+        
+
+        <div class="col-md-6">
+            <label asp-for="CourrielPersonnel" class="form-label"></label>
+            <input asp-for="CourrielPersonnel" class="form-control" placeholder="Courriel personnel (optionnel)" />
+            <span asp-validation-for="CourrielPersonnel" class="text-danger"></span>
+        </div>
+
+
+        <div class="col-md-6">
+            <label asp-for="MotDePasse" class="form-label"></label>
+            <input asp-for="MotDePasse" class="form-control" placeholder="Mot de passe" />
+            <span asp-validation-for="MotDePasse" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label asp-for="ConfirmerMotDePasse" class="form-label"></label>
+            <input asp-for="ConfirmerMotDePasse" class="form-control" placeholder="Confirmer le mot de passe" />
+            <span asp-validation-for="ConfirmerMotDePasse" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-3">
+            <label asp-for="DateEmbauche" class="form-label"></label>
+            <input asp-for="DateEmbauche" class="form-control" type="date" value="@DateOnly.FromDateTime(DateTime.Today)"/>
+            <span asp-validation-for="DateEmbauche" class="text-danger"></span>
+        </div>
+        
+        <div class="col-md-6">  
+            @if (User.IsInRole(Roles.Admin))
+            {
+                <label asp-for="Role" class="form-label">Rôle</label>
+                <select asp-for="Role" class="form-select">
+                    <option value="@Roles.Employe" selected="@(Model.Role == Roles.Employe ? "selected" : null)">Employé</option>
+
+                        <option value="@Roles.Gerant" selected="@(Model.Role == Roles.Gerant ? "selected" : null)">Gérant</option>
+                        <option value="@Roles.Admin" selected="@(Model.Role == Roles.Admin ? "selected" : null)">Administrateur</option>
+                </select>
+                <span asp-validation-for="Role" class="text-danger"></span>
+            }
+        </div>
+
+        <div class="col-12 mt-3"><h5>Adresse</h5></div>
+
+        <div class="col-md-2">
+            <label asp-for="Numero" class="form-label"></label>
+            <input asp-for="Numero" class="form-control"
+                   inputmode="numeric" pattern="[0-9]*" min="0"
+                   oninput="this.value=this.value.replace(/[^0-9]/g,'');"
+                   placeholder="Numéro Civique" />
+            <span asp-validation-for="Numero" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-2">
+            <label asp-for="Appartement" class="form-label"></label>
+            <input asp-for="Appartement" class="form-control"
+                   inputmode="numeric" pattern="[0-9]*" min="0"
+                   oninput="this.value=this.value.replace(/[^0-9]/g,'');"
+                   placeholder="Appartement" />
+            <span asp-validation-for="Appartement" class="text-danger"></span>
+        </div>
+      
+        <div class="col-md-4">
+            <label asp-for="Rue" class="form-label"></label>
+            <input asp-for="Rue" class="form-control" placeholder="Rue" />
+            <span asp-validation-for="Rue" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-3">
+            <label asp-for="Ville" class="form-label"></label>
+            <input asp-for="Ville" class="form-control" placeholder="Ville" />
+            <span asp-validation-for="Ville" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-3">
+            <label asp-for="CodePostal" class="form-label"></label>
+            <input asp-for="CodePostal" class="form-control" placeholder="Code postal" />
+            <span asp-validation-for="CodePostal" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label asp-for="ProvinceNom" class="form-label"></label>
+            <input asp-for="ProvinceNom" class="form-control" placeholder="Province" />
+            <span asp-validation-for="ProvinceNom" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6">
+            <label asp-for="PaysNom" class="form-label"></label>
+            <input asp-for="PaysNom" class="form-control" placeholder="Pays" />
+            <span asp-validation-for="PaysNom" class="text-danger"></span>
+            
+        </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-secondary">Créer</button>
+        <a asp-action="Index" class="btn btn-secondary">Annuler</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

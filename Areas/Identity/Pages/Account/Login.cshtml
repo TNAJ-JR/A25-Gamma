@@ -1,0 +1,167 @@
+﻿@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Connexion";
+
+    // Récupère (si présent) le message de première connexion posé par le PageModel
+    var toastSuccess = (TempData["FlashSuccess"] as string) ?? "";
+    var toastError = (TempData["FlashError"] as string) ?? "";
+}
+
+<link rel="stylesheet" href="~/css/login.css" />
+
+<style>
+    /* Toast discret en bas à droite */
+    .toast-fixed {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        background: #198754; /* vert par défaut */
+        color: #fff;
+        padding: 12px 16px;
+        border-radius: 6px;
+        box-shadow: 0 6px 20px rgba(0,0,0,.2);
+        z-index: 1055;
+        display: none;
+    }
+
+        .toast-fixed.show {
+            display: block;
+        }
+
+    /* Améliore le focus du formulaire */
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #d2b48c;
+        box-shadow: 0 0 0 .25rem rgba(139,69,19,.15);
+    }
+</style>
+
+<div class="login-bg">
+    <div class="w-100" style="max-width: 640px;">
+
+        <!-- Bouton retour -->
+        <a asp-controller="Home" asp-action="Index" style="color:black">Retour</a>
+
+        <!-- Carte de connexion -->
+        <div class="card-body card card-login mt-2">
+            <div class="card-header">
+                <h1 class="h5 mb-0">@ViewData["Title"]</h1>
+            </div>
+
+            <div class="card-body p-md-5">
+                <form id="account" method="post" asp-route-returnUrl="@Model.ReturnUrl" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <!-- Courriel -->
+                    <div class="mb-3">
+                        <label asp-for="Input.Email" class="form-label">Courriel</label>
+                        <input asp-for="Input.Email" class="form-control" autocomplete="username" placeholder="Adresse courriel" />
+                        <span asp-validation-for="Input.Email" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Mot de passe -->
+                    <div class="mb-3">
+                        <label asp-for="Input.Password" class="form-label">Mot de passe</label>
+                        <div class="input-group">
+                            <input asp-for="Input.Password" type="password" class="form-control" id="passwordField" placeholder="Mot de passe" />
+                            <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('passwordField', this)">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Se souvenir de moi -->
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" asp-for="Input.RememberMe" />
+                            <label class="form-check-label" asp-for="Input.RememberMe">Se souvenir de moi</label>
+                        </div>
+                    </div>
+
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <!-- Bouton -->
+                    <div class="btn-zone d-flex justify-content-center align-items-center mb-3" style="height: 100px;">
+                        <button type="submit" class="btn btn-secondary btn-pill">Se connecter</button>
+                    </div>
+
+                    <hr />
+
+                    <!-- Liens secondaires -->
+                    <div class="text-center">
+                        <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl" class="d-block mb-2" style="color: black">
+                            Pas de compte ? Inscrivez-vous
+                        </a>
+                        <a asp-area="Identity" asp-page="/Account/ForgotPassword" style="color: black">Mot de passe oublié ?</a>
+                    </div>
+                </form>
+
+                @if ((Model.ExternalLogins?.Count ?? 0) > 0)
+                {
+                    <hr class="my-4" />
+                    <div class="text-center mb-2">ou continuer avec</div>
+                    <div class="row g-2">
+                        @foreach (var provider in Model.ExternalLogins!)
+                        {
+                            <div class="col-12 col-sm-6">
+                                <form asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="d-grid">
+                                    <button type="submit" class="btn btn-outline-secondary btn-pill w-100" name="provider" value="@provider.Name">
+                                        @provider.DisplayName
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"
+     class="toast-fixed"
+     data-success="@toastSuccess"
+     data-error="@toastError"></div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function togglePassword(inputId, button) {
+            const field = document.getElementById(inputId);
+            const icon = button.querySelector("i");
+            if (field.type === "password") {
+                field.type = "text";
+                icon.classList.remove("bi-eye");
+                icon.classList.add("bi-eye-slash");
+            } else {
+                field.type = "password";
+                icon.classList.remove("bi-eye-slash");
+                icon.classList.add("bi-eye");
+            }
+        }
+
+        // Affiche le toast si TempData a été rempli par le PageModel (ex. première connexion employé)
+        (function () {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            const success = toast.getAttribute('data-success') || '';
+            const error   = toast.getAttribute('data-error')   || '';
+            let message = '';
+            if (success) {
+                message = success;
+                toast.style.background = '#198754'; // vert
+            } else if (error) {
+                message = error;
+                toast.style.background = '#dc3545'; // rouge
+            }
+            if (message) {
+                toast.textContent = message;
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 4000);
+            }
+        })();
+    </script>
+}

@@ -1,0 +1,284 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using Projet.Models
+
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<ul class="navbar-nav">
+
+    @if (SignInManager.IsSignedIn(User))
+    {
+        @if (User.IsInRole(Roles.Employe))
+        {
+            <li class="nav-item">
+                <a class="header-footer-colors header-onglet btn"
+                   asp-controller="Importation" asp-action="Importer">
+                    Importation
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="header-footer-colors header-onglet btn"
+                   asp-controller="Inventaire" asp-action="Index">
+                    Inventaire
+                </a>
+            </li>
+        }
+
+        @if (!User.IsInRole(Roles.Client))
+        {
+            <li class="nav-item">
+                <a class="header-footer-colors header-onglet btn"
+                   asp-controller="CommandesEmploye" asp-action="Index">
+                    Commandes
+                </a>
+            </li>
+        }
+
+        @if (User.IsInRole(Roles.Gerant) || User.IsInRole(Roles.Admin))
+        {
+            <li class="nav-item dropdown">
+                <a class="dropdown-toggle header-footer-colors header-onglet btn"
+                   href="#" data-bs-toggle="dropdown">
+                    Gestion des cartes
+                </a>
+                <div class="dropdown-menu">
+                    <a class="dropdown-item" asp-controller="Inventaire" asp-action="Index">Inventaire</a>
+                    <a class="dropdown-item" asp-controller="Promotion" asp-action="Index">Promotions</a>
+                    <a class="dropdown-item" asp-controller="Importation" asp-action="Importer">Importation</a>
+                </div>
+            </li>
+        }
+
+        @if (User.IsInRole(Roles.Gerant) || User.IsInRole(Roles.Admin))
+        {
+            <li class="nav-item dropdown">
+                <a class="dropdown-toggle header-footer-colors header-onglet btn"
+                   href="#" data-bs-toggle="dropdown">
+                    Gestion des utilisateurs
+                </a>
+                <div class="dropdown-menu">
+                    <a class="dropdown-item" asp-controller="Employe" asp-action="Index">Gestion des employés</a>
+                    <a class="dropdown-item" asp-controller="Moderation" asp-action="Index">Modération</a>
+                </div>
+            </li>
+        }
+
+        <li class="nav-item">
+            <a id="manage" class="header-footer-colors header-onglet btn"
+               asp-area="Identity" asp-page="/Account/Manage/Index">
+                Bonjour, @UserManager.GetUserAsync(User).Result!.Prenom !
+                <img class="header-onglet-img" src="~/images/inscription_connection_logo.png" />
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a id="panier"
+               class="header-footer-colors header-onglet btn d-inline-flex align-items-center gap-1"
+               asp-controller="Panier" asp-action="Index"
+               data-panier-count-url="@Url.Action("Count","Panier")">
+                <span id="panier-label">Mon panier</span>
+                <span id="panier-qt" style="display:none; transform:translate(-175%,75%)" class="position-absolute top-0 start-100 badge rounded-pill bg-danger">
+                    0
+                </span>
+                <img class="header-onglet-img" src="~/images/panier_logo.png" />
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <form id="logoutForm" asp-area="Identity" asp-page="/Account/Logout"
+                  asp-route-returnUrl="@Url.Action("Index", "Home")">
+                <button id="logout" class="header-footer-colors header-onglet btn">
+                    Se déconnecter
+                </button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a asp-area="Identity" asp-page="/Account/Register"
+               class="header-footer-colors header-onglet btn">
+                S'inscrire
+                <img class="header-onglet-img" src="~/images/inscription_connection_logo.png" />
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a asp-area="Identity" asp-page="/Account/Login"
+               class="header-footer-colors header-onglet btn">
+                Se connecter
+                <img class="header-onglet-img" src="~/images/inscription_connection_logo.png" />
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a id="panier"
+               class="header-footer-colors header-onglet btn d-inline-flex align-items-center gap-1"
+               asp-controller="Panier" asp-action="Index"
+               data-panier-count-url="@Url.Action("Count", "Panier")">
+                <span id="panier-label">Mon panier</span>
+                <span id="panier-qt" style="display:none; transform:translate(-175%,75%)" class="position-absolute top-0 start-100 badge rounded-pill bg-danger">
+                    0
+                </span>
+                <img class="header-onglet-img" src="~/images/panier_logo.png" />
+            </a>
+        </li>
+    }
+</ul>
+
+
+
+<script>
+    (function () {
+
+        const GUEST_COUNT_KEY = "panier_guest_count";
+        const TRANSLATE_Y = 75;
+        function isSignedIn() {
+            return document.getElementById("logoutForm");
+        }
+
+        function getGuestCachedCount() {
+            const v = localStorage.getItem(GUEST_COUNT_KEY);
+            const n = v ? parseInt(v, 10) : 0;
+            return Number.isFinite(n) && n >= 0 ? n : 0;
+        }
+
+        function setGuestCachedCount(n) {
+            const value = Math.max(0, n | 0);
+            localStorage.setItem(GUEST_COUNT_KEY, String(value));
+            localStorage.setItem("panier_guest_ping", String(Date.now()));
+        }
+
+        async function fetchServerCount() {
+            try {
+                const link = document.getElementById("panier");
+                if (!link) return null;
+
+                const url = link.getAttribute("data-panier-count-url");
+                if (!url) return null;
+
+                const r = await fetch(url, {
+                    credentials: "same-origin",
+                    cache: "no-store"
+                });
+
+                if (!r.ok) return null;
+
+                const data = await r.json();
+                if (!data || typeof data.count !== "number") return null;
+
+                return data.count;
+            } catch (e) {
+                console.error(e);
+                return null;
+            }
+        }
+
+        async function majPanierQt() {
+            const span = document.getElementById("panier-qt");
+            if (!span) return;
+
+            let count = 0;
+
+            if (!isSignedIn()) {
+                count = getGuestCachedCount();
+            }
+
+            const serverCount = await fetchServerCount();
+            if (serverCount !== null) {
+                count = serverCount;
+
+                if (!isSignedIn()) {
+                    setGuestCachedCount(serverCount);
+                }
+            }
+
+            if (count > 0) {
+                span.style.display = "";
+                span.textContent = count;
+                if (count > 9) {
+                    if (count > 99) {
+                        if (!isSignedIn()) {
+                            translate_X = 125;
+                        } else {
+                            translate_X = 525;
+                        }
+                    } else {
+                        if (!isSignedIn()) {
+                            translate_X = 150;
+                        } else {
+                            translate_X = 675;
+                        }
+                    }
+                } else {
+                    if (!isSignedIn()) {
+                        translate_X = 175;
+                    } else {
+                        translate_X = 850;
+                    }
+                }
+                span.style.transform = `translate(-${translate_X}%, ${TRANSLATE_Y}%)`;
+            } else {
+                span.style.display = "none";
+            }
+        }
+
+        window.bumpGuestCart = function (delta) {
+            if (isSignedIn()) return;
+
+            const next = Math.max(0, getGuestCachedCount() + (delta | 0));
+            setGuestCachedCount(next);
+
+            const span = document.getElementById("panier-qt");
+            if (span) {
+                if (next > 0) {
+                    span.style.display = "";
+                    span.textContent = next;
+                    if (next > 9) {
+                        if (next > 99) {
+                            if (!isSignedIn()) {
+                                translate_X = 125;
+                            } else {
+                                translate_X = 525;
+                            }
+                        } else {
+                            if (!isSignedIn()) {
+                                translate_X = 150;
+                            } else {
+                                translate_X = 675;
+                            }
+                        }
+                    } else {
+                        if (!isSignedIn()) {
+                            translate_X = 175;
+                        } else {
+                            translate_X = 850;
+                        }
+                    }
+                    span.style.transform = `translate(-${translate_X}%, ${TRANSLATE_Y}%)`;
+                } else {
+                    span.style.display = "none";
+                }
+            }
+
+            window.dispatchEvent(new Event("panier:changed"));
+        };
+
+        window.addEventListener("storage", ev => {
+            if (ev.key === "panier_guest_ping" || ev.key === GUEST_COUNT_KEY) {
+                majPanierQt();
+            }
+        });
+
+        window.majPanierQt = majPanierQt;
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", majPanierQt);
+        } else {
+            majPanierQt();
+        }
+
+        window.addEventListener("panier:changed", majPanierQt);
+
+    })();
+</script>

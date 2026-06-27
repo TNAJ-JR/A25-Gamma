@@ -1,0 +1,254 @@
+﻿@using Projet.ViewModels.Paiement
+@using Projet.Models.Enums
+@model CheckoutViewModel
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Valider la commande";  
+
+    var cadCulture = new CultureInfo("fr-CA");
+    cadCulture.NumberFormat.CurrencySymbol = "$";
+}
+
+<link rel="stylesheet" href="~/css/checkout.css" />
+
+<div class="container my-4">
+    <div class="row g-4">
+        <!-- Colonne gauche : Résumé -->
+        <div class="col-md-5">
+            <a class="btn btn-secondary mb-3" asp-action="Index" asp-controller="Panier">
+                Retour au panier
+            </a>
+
+            <div class="card shadow-sm sticky-top" style="top: 20px;">
+                <div class="card-body">
+                    <h5 class="card-title">Résumé de la commande</h5>
+
+                    <hr />
+                    <div id="panierItems">
+                        @if (Model.LignesPanier != null && Model.LignesPanier.Any())
+                        {
+                            foreach (var ligne in Model.LignesPanier)
+                            {
+                                <div class="d-flex justify-content-between border-bottom py-2">
+                                    <div>
+                                        <strong class="d-block">@ligne.NomCarte #@ligne.NumeroCarte</strong>
+                                        <small class="text-muted d-block">
+                                            @(ligne.EstFoil ? "Foil" : "Non Foil") — @ligne.Condition
+                                        </small>
+                                        <small class="text-muted d-block">
+                                            Prix : @ligne.PrixUnitaire.ToString("C", cadCulture)
+                                        </small>
+                                        <small class="text-muted d-block">Quantité : @ligne.Quantite</small>
+                                    </div>
+                                    <span class="fw-semibold">@ligne.PrixLigne.ToString("C", cadCulture)</span>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-muted">Aucune carte dans le panier.</p>
+                        }
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-2">
+                        <h5>Sous-total</h5>
+                        <h5 class="fw-bold">@Model.SousTotal.ToString("C", cadCulture)</h5>
+                    </div>
+                    @if (!User.IsInRole(Roles.Client))
+                    {
+                        <div class="d-flex justify-content-between mt-1">
+                            <span>TPS</span>
+                            <span>@Model.Tps?.ToString("C", cadCulture)</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-1">
+                            <span>TVQ</span>
+                            <span>@Model.Tvq?.ToString("C", cadCulture)</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-3 border-top pt-2">
+                            <strong>Total</strong>
+                            <strong>@Model.Total?.ToString("C", cadCulture)</strong>
+                        </div>
+                    }
+                    else
+                    {
+                        <small class="text-muted d-block mt-3">
+                            <i class="bi bi-info-circle"></i> Les taxes et frais de livraison seront calculés à la prochaine étape
+                        </small>
+                    }
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne droite : Formulaire -->
+        <div class="col-md-7">
+            <h2 class="mb-4">Informations de commande</h2>
+
+        @if (!User.IsInRole(Roles.Client))
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h3><i class="bi bi-info-circle-fill me-3"></i>Paiement en magasin</h3>
+
+                    <form asp-action="PayerEnMagasin" asp-controller="Checkout" method="post">
+                        @Html.AntiForgeryToken()     
+                        @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
+                        <div class="mb-3"> 
+                            <label asp-for="EmailClient" class="form-label">Adresse courriel du client*</label>
+                            <input asp-for="EmailClient" type="email"class="form-control" placeholder="Adresse courriel du client"/>
+                            <span asp-validation-for="EmailClient" class="text-danger small"></span>
+                            
+                        </div>
+
+                        <div class="text-end mt-3">
+                            <button type="submit" class="btn btn-secondary">
+                                Procéder au paiement
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+        else
+        {
+            <form asp-action="Payer" asp-controller="Checkout" method="post">
+
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
+
+                <!-- Méthode de réception -->
+                <div class="card mb-4 shadow-sm">
+                    <div class="card-body">
+                        <h5 class="mb-3">Méthode de réception</h5>
+                        <div class="d-flex flex-wrap gap-4 mt-2">
+                            <div class="form-check">
+                                <input type="radio" name="MethodeReception" value="@MethodeReception.Livraison"
+                                        id="livraisonOption" class="form-check-input"
+                                        @(Model.MethodeReception == MethodeReception.Livraison ? "checked" : "") />
+                                <label class="form-check-label" for="livraisonOption">
+                                    <strong>Livraison</strong>
+                                </label>
+                            </div>
+
+                            <div class="form-check">
+                                <input type="radio" name="MethodeReception" value="@MethodeReception.Cueillette"
+                                        id="cueilletteOption" class="form-check-input"
+                                        @(Model.MethodeReception == MethodeReception.Cueillette ? "checked" : "") />
+                                <label class="form-check-label" for="cueilletteOption">
+                                    <strong>Cueillette en magasin</strong>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cueillette -->
+                <div id="choixMagasin" style="display: none;">
+                    <div class="card mb-4 shadow-sm">
+                        <div class="card-body">
+                            <h5>Adresse de ramassage</h5>
+                            <select class="form-select" name="AdresseCueilletteId">
+                                <option value="">Sélectionnez une adresse de ramassage</option>
+                                @foreach (var a in Model.AdressesMagasin)
+                                {
+                                    <option value="@a.Id">
+                                        @a.Numero, @a.Rue, @a.Ville,
+                                        @a.Province.Name, @a.Pays.Name, @a.CodePostal
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="AdresseCueilletteId" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Livraison -->
+                <div id="adresseLivraison" style="display: none;">
+                    <div class="card mb-4 shadow-sm">
+                        <div class="card-body">
+                            <h5>Adresse de livraison</h5>
+
+                            @if (Model.AdressesUtilisateur != null && Model.AdressesUtilisateur.Any())
+                            {
+                                <div class="form-group mb-3">
+                                    <label>Sélectionnez une adresse</label>
+                                    <select class="form-select" name="AdresseLivraisonId" id="adresseLivraisonSelect">
+                                        <option value="">-- Sélectionner une adresse --</option>
+                                        @foreach (var a in Model.AdressesUtilisateur)
+                                        {
+                                            var isSelected = Model.AdresseLivraisonId == a.Id;
+                                            var appartementText = a.Appartement.HasValue && a.Appartement.Value > 0 ? $"- {a.Appartement.Value}" : "";
+                                            var descriptionText = !string.IsNullOrEmpty(a.Description) ? $" - {a.Description}" : "";
+                                            if (isSelected)
+                                            {
+                                                <option value="@a.Id" selected="selected">
+                                                    @a.Numero @appartementText, @a.Rue, @a.Ville,
+                                                    @a.Province.Name, @a.Pays.Name, @a.CodePostal@descriptionText
+                                                </option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@a.Id">
+                                                    @a.Numero @appartementText, @a.Rue, @a.Ville,
+                                                    @a.Province.Name, @a.Pays.Name, @a.CodePostal@descriptionText
+                                                </option>
+
+                                                
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-muted">Vous n'avez pas d'adresse enregistrée.</p>
+                            }
+                            <p class="mt-2">
+                                <a asp-area="Identity" asp-page="/Account/Manage/Adresses" class="btn btn-outline-secondary">
+                                    Ajouter ou modifier mes adresses
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-end mt-3">
+                    <button type="submit" class="btn btn-secondary btn-lg">
+                        <i class="bi bi-credit-card me-2"></i> Procéder au paiement
+                    </button>
+                </div>
+            </form>
+        }
+        </div>
+    </div>
+</div>
+
+<script>
+    window.addEventListener("load", function () {
+        const livraisonOption = document.getElementById("livraisonOption");
+        const cueilletteOption = document.getElementById("cueilletteOption");
+        const adresseLivraison = document.getElementById("adresseLivraison");
+        const choixMagasin = document.getElementById("choixMagasin");
+
+        function updateForm() {
+            if (livraisonOption.checked) {
+                adresseLivraison.style.display = "block";
+                choixMagasin.style.display = "none";
+            } else if (cueilletteOption.checked) {
+                adresseLivraison.style.display = "none";
+                choixMagasin.style.display = "block";
+            } else {
+                adresseLivraison.style.display = "none";
+                choixMagasin.style.display = "none"; 
+            }
+        }
+
+        setTimeout(updateForm, 50);
+
+        livraisonOption.addEventListener("change", updateForm);
+        cueilletteOption.addEventListener("change", updateForm);
+    });
+</script>

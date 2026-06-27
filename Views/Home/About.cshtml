@@ -1,0 +1,158 @@
+﻿@{
+    ViewData["Title"] = "À Propos";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/about.css" />
+}
+<!--Retour en arrière d'une page-->
+<button onclick="goBack()" class="btn btn-secondary">Retour</button>
+
+<section class="py-5">
+    <div class="container text-center">
+        <div class="position-relative mb-4">
+            <img src="~/images/logo.png" width="200" height="200"/>
+        </div>
+        <h1 class="display-4 fw-bold text-brown text-uppercase">@ViewData["Title"]</h1>
+        <p class="lead text-muted fst-italic">Une entreprise florissante depuis 1996, fondée par des joueurs pour des joueurs!</p>
+    </div>
+</section>
+
+<div class="container pb-5">
+    
+    <div class="bg-white rounded-3 shadow-sm p-4 p-md-5">
+
+        <h2 class="text-center section-title">Notre Histoire</h2>
+        
+        <div class="timeline position-relative mb-5">
+            <div class="timeline-item position-relative mb-5">
+                <div class="timeline-year">1996</div>
+                <div class="timeline-content">
+                    <h5 class="text-brown text-start">Les débuts à Verdun</h5>
+                    <p class="mb-0 text-start">Tout a commencé avec l'ouverture de notre première succursale à Verdun, animée par une passion commune pour l'univers du jeu.</p>
+                </div>
+            </div>
+
+            <div class="timeline-item position-relative mb-5 mt-5 pt-3">
+                <div class="timeline-year">Expansion</div>
+                <div class="timeline-content">
+                    <h5 class="text-brown">Nouvelle succursale à Chambly</h5>
+                    <p class="mb-0">Fort de notre succès initial, nous avons élargi nos horizons pour servir une clientèle encore plus large.</p>
+                </div>
+            </div>
+
+            <div class="timeline-item position-relative mb-5 mt-5 pt-3">
+                <div class="timeline-year">Aujourd'hui</div>
+                <div class="timeline-content">
+                    <h5 class="text-brown text-start">Un leader régional</h5>
+                    <p class="mb-0 text-start">Notre entrepôt de Montréal nous permet de maintenir un inventaire diversifié et de répondre rapidement aux demandes.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Founders Section -->
+        <h2 class="text-center section-title mt-5">Nos Fondateurs</h2>
+        
+        <div class="row g-4 mb-5">
+            <div class="col-md-6">
+                <div class="card card-hover border-gold h-100 text-center">
+                    <div class="card-body p-4">
+                        <div class="founder-avatar rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3 text-white">
+                            JF
+                        </div>
+                        <h4 class="text-brown">Jean-François Bédard</h4>
+                        <p class="text-uppercase text-muted small fw-bold mb-3">Co-fondateur & Président</p>
+                        <p>Guide notre vision d'entreprise avec une approche centrée sur la communauté et l'excellence du service client.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card card-hover border-gold h-100 text-center">
+                    <div class="card-body p-4">
+                        <div class="founder-avatar rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3 text-white">
+                            FL
+                        </div>
+                        <h4 class="text-brown">Fabrice Lemieux</h4>
+                        <p class="text-uppercase text-muted small fw-bold mb-3">Co-fondateur & Expert technique</p>
+                        <p>Ancien joueur professionnel, apporte une expertise technique inégalée et une compréhension profonde des mécaniques de jeu.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Locations Section -->
+        <h2 class="text-center section-title mt-5">Nos Emplacements</h2>
+        
+        <div class="row g-4 mb-5">
+            @{
+                var locations = new[] {
+                    new { Name = "Verdun", Description = "Notre première succursale historique" },
+                    new { Name = "Chambly", Description = "Au service de la Rive-Sud" },
+                };
+            }
+            @foreach (var location in locations)
+            {
+                <div class="col-md-6">
+                    <div class="card card-hover border-gold h-100 text-center">
+                        <div class="card-body">
+                            <h5 class="text-brown">@location.Name</h5>
+                            <p class="text-muted mb-0">@location.Description</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        <iframe class="row mb-4 ms-2" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2827.652080601706!2d-73.56968412372618!3d45.459710171073844!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x4cc9106654a33e31%3A0x7df896bda9ad321c!2s4430%20Wellington%20St%2C%20Verdun%2C%20QC%20H4G%201W5!5e1!3m2!1sen!2sca!4v1765596856012!5m2!1sen!2sca"
+                width="1158" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe> <!--Carte Google maps-->
+        <!-- Magic Section -->
+        <div class="rounded-3 p-4 border border-2 border-gold mb-5" style="background-color: #fdf9f3;">
+            <div class="text-center mb-4">
+                <h2 class="d-inline text-brown mx-3">Notre Expertise Magic: The Gathering</h2>
+            </div>
+            <p class="text-center mb-4">Notre équipe suit de près l'évolution du marché, les tendances de prix et les nouvelles sorties pour offrir à nos clients un service informé et des prix compétitifs.</p>
+            
+            <div class="row g-3">
+                @{
+                    var expertises = new[] {
+                        new { Icon = "💎", Title = "Cartes Rares", Desc = "Collection complète" },
+                        new { Icon = "📊", Title = "Analyse du marché", Desc = "Prix compétitifs" },
+                        new { Icon = "🏆", Title = "Support compétitif", Desc = "Decks optimisés" },
+                        new { Icon = "🎓", Title = "Conseils experts", Desc = "Équipe passionnée" }
+                    };
+                }
+                @foreach (var expertise in expertises)
+                {
+                    <div class="col-md-3 col-sm-6">
+                        <div class="expertise-card card text-center h-100">
+                            <div class="card-body p-3">
+                                <div class="fs-1 mb-2 text-brown">@expertise.Icon</div>
+                                <strong class="text-brown d-block mb-1">@expertise.Title</strong>
+                                <small class="text-muted">@expertise.Desc</small>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Mission Box -->
+        <div class="mission-box text-white text-center rounded-3 p-5 mb-4 shadow position-relative">
+            <h2 class="display-5 mb-4 position-relative">Notre Mission</h2>
+            <p class="lead position-relative mb-0">
+                Notre mission va au-delà de la simple vente : nous voulons nourrir la passion du jeu et contribuer à l'épanouissement de la communauté des joueurs de cartes à collectionner au Québec. Que vous recherchiez une carte rare pour compléter votre collection ou que vous souhaitiez construire le deck parfait pour votre prochaine compétition, nous sommes là pour vous accompagner.
+            </p>
+        </div>
+
+        <!-- Tagline -->
+        <div class="text-center py-4">
+            <p class="lead fst-italic text-brown mb-0">
+                "Depuis 1996, votre destination de choix pour les jeux de société et les cartes à collectionner dans la grande région de Montréal"
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    function goBack() {
+        history.go(-1);
+    }
+</script>

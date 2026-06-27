@@ -1,0 +1,7 @@
+﻿@if (!String.IsNullOrEmpty(TempData["successMessage"] as string))
+{
+    <div class="alert alert-success alert-dismissible fs-5">
+        @TempData["successMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}

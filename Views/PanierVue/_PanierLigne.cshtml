@@ -1,0 +1,67 @@
+﻿@model Projet.ViewModels.PanierVM.PanierLigneVM
+@using System.Globalization
+@{
+    var priceCulture = (CultureInfo)CultureInfo.CreateSpecificCulture("fr-CA").Clone();
+    priceCulture.NumberFormat.CurrencySymbol = "$";
+    var conditionTexte = string.IsNullOrWhiteSpace(Model.Condition) ? "Near Mint" : Model.Condition;
+    
+}
+
+<tr data-ligne-id="@Model.LigneId">
+    <td>
+        <div class="product-cell d-flex align-items-center gap-2">
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+            {
+                <div class="cart-thumb-wrap">
+                    <img src="@Model.ImageUrl" alt="@Model.Nom" class="cart-thumb" />
+                </div>
+            }
+            <div class="product-title fw-bold">@Model.Nom</div>
+        </div>
+    </td>
+
+    <td>@conditionTexte</td>
+
+    <td class="text-start" style="width:95px;">
+        @Model.PrixUnitaire.ToString("C", priceCulture)
+
+        @if (Model.PrixChange)
+        {
+            <div class="text-danger small fw-bold">Prix modifié</div>
+        }
+    </td>
+
+    <td class="text-center">
+        <form class="ligne-form d-inline" method="post" asp-action="UpdateQuantiteAjax">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ligneId" value="@Model.LigneId" />
+            <input type="number"
+                   name="quantite"   
+                   class="form-control form-control-sm text-center js-qty"
+                   style="width: 60px;"
+                   value="@Model.Quantite"
+                   min="1"
+                   max="@Model.MaxQuantite" />
+        </form>
+
+        @if (Model.QuantiteChange)
+        {
+            <div class="text-danger small fw-bold">Quantité ajustée</div>
+        }
+    </td>
+
+
+    <td class="text-start" style="width:130px;">
+        <span class="js-row-subtotal">@Model.SousTotal.ToString("C", priceCulture)</span>
+    </td>
+
+    <td class="text-end">
+        <form asp-action="Supprimer" method="post" class="d-inline" onsubmit="return confirm('Supprimer cet article ?');">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ligneId" value="@Model.LigneId" />
+            <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </form>
+    </td>
+</tr>

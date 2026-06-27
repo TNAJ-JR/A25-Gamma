@@ -1,0 +1,146 @@
+﻿@using Ganss.Xss
+@using Projet.ViewModels.Promotion
+@using System.Text.RegularExpressions
+@model PromotionIndexViewModel
+
+@{
+    ViewData["Title"] = "Liste des promotions";
+
+    var totalPages = (int)Math.Ceiling((double)Model.Total / Model.PageSize);
+    if (totalPages < 1) totalPages = 1;
+}
+@section Styles {
+    <style>
+        .pagination .page-link {
+            color: #c3803a;
+            border: 1px solid #d2b48c;
+            background-color: #fffaf3;
+        }
+
+            .pagination .page-link:hover {
+                background-color: #f7efe3;
+                color: #a36a2f;
+            }
+
+        .pagination .page-item.active .page-link {
+            background-color: #8b4513;
+            border-color: #8b4513;
+            color: #fff;
+        }
+
+        .pagination .page-item.disabled .page-link {
+            color: #b8a28a;
+            background-color: #f9f5ef;
+            border-color: #e7d7bd;
+        }
+    </style>
+}
+
+<div class="container my-4">
+    <h1 class="mb-3 text"><i class="bi bi-megaphone-fill"></i> Promotions</h1>
+
+
+    <form method="get" class="row g-2 align-items-center mb-3">
+        <div class="col-auto">
+            <input type="text"
+                   name="q"
+                   value="@Model.Q"
+                   class="form-control search-wide"
+                   placeholder="Rechercher par texte" />
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-secondary" type="submit">Rechercher</button>
+        </div>
+        <div class="col ms-auto text-end">
+            <a asp-action="Index" asp-controller="RechercheAvancee" class="btn btn-success">Créer une promotion</a>
+        </div>
+    </form>
+    @*Pagination*@
+    <div class="d-flex justify-content-center mt-3">
+        @{
+            var page = Model.Page;
+            string PageUrl(int i) => Url.Action("Index", new { q = Model.Q, page = i, pageSize = Model.PageSize });
+            const int windowSize = 7;
+            int half = windowSize / 2;
+            int start = Math.Max(1, page - half);
+            int end = Math.Min(totalPages, start + windowSize - 1);
+            if (end - start + 1 < windowSize)
+            {
+                start = Math.Max(1, end - windowSize + 1);
+            }
+            bool hasPrev = page > 1;
+            bool hasNext = page < totalPages;
+        }
+        <nav aria-label="Pagination Promotion">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(hasPrev ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasPrev ? PageUrl(1) : "#")">&laquo;&laquo;</a>
+                </li>
+                <li class="page-item @(hasPrev ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasPrev ? PageUrl(page - 1) : "#")">&laquo;</a>
+                </li>
+                @if (start > 1)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+                @for (int i = start; i <= end; i++)
+                {
+                    <li class="page-item @(i == page ? "active" : "")">
+                        <a class="page-link" href="@PageUrl(i)">@i</a>
+                    </li>
+                }
+                @if (end < totalPages)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+                <li class="page-item @(hasNext ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasNext ? PageUrl(page + 1) : "#")">&raquo;</a>
+                </li>
+                <li class="page-item @(hasNext ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasNext ? PageUrl(totalPages) : "#")">&raquo;&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+
+    <table class="table table-striped table-hover align-self-center">
+        <thead class="table-dark">
+            <tr>
+                <th scope="col">Texte</th>
+                <th scope="col">Rabais</th>
+                <th scope="col">Dates</th>
+                <th scope="col">Nombre de cartes</th>
+                <th scope="col">@*Action*@</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var promotion in Model.Promotions)
+        {
+            <tr>
+                <td class="align-middle">
+                    @*Bonjour Charles, ici, je ne "sanitize" pas, mais j'enlève toutes les balises pour que ça afficher le texte sans le formattage*@
+                    @*(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧*@@Regex.Replace(promotion.Promotion.Texte, "<.*?>", string.Empty)
+                </td>
+                <td class="align-middle">
+                    @(((int)(promotion.Promotion.Rabais*100))+"%")
+                </td>
+                <td class="align-middle">
+                    <div>
+                        Début : @promotion.Promotion.DateDebut
+                    </div>
+                    <div>
+                        Fin : @promotion.Promotion.DateFin
+                    </div>
+                </td>
+                <td class="align-middle">
+                    @promotion.NmbCarte
+                </td>
+                <td class="align-middle">
+                    <a class="btn btn-outline-dark col-6"  asp-action="Create" asp-route-id="@promotion.Promotion.Id" asp-route-mode="template">Prendre comme modèle</a>
+                    <a class="btn btn-secondary col-5" asp-action="Create" asp-route-id="@promotion.Promotion.Id" asp-route-mode="edit">Modifier</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

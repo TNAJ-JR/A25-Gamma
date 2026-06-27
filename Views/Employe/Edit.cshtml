@@ -1,0 +1,64 @@
+﻿    @model Projet.ViewModels.Employe.EmployeEditDetailsVM
+    @{
+        ViewData["Title"] = "Modifier un employé";
+    }
+
+    <h1 class="mb-3">Modifier un employé</h1>
+
+    <form asp-action="Edit" asp-route-id="@Model.EmployeId" method="post">
+        @Html.AntiForgeryToken()
+
+   
+        <input type="hidden" asp-for="EmployeId" />
+        <input type="hidden" asp-for="UserId" />
+
+   
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+                <label asp-for="Nom" class="form-label"></label>
+                <input asp-for="Nom" class="form-control" />
+                <span asp-validation-for="Nom" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Prenom" class="form-label"></label>
+                <input asp-for="Prenom" class="form-control" />
+                <span asp-validation-for="Prenom" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6">
+            <label asp-for="CourrielPersonnel" class="form-label"></label>
+            <input asp-for="CourrielPersonnel" class="form-control" />
+            <span asp-validation-for="CourrielPersonnel" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="DateEmbauche" class="form-label"></label>
+                <input asp-for="DateEmbauche" type="date" class="form-control" />
+                <span asp-validation-for="DateEmbauche" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="DateFinEmploi" class="form-label"></label>
+                <input asp-for="DateFinEmploi" type="date" class="form-control" />
+                <span asp-validation-for="DateFinEmploi" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-secondary">Enregistrer</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </form>
+
+    @section Scripts {
+        <partial name="_ValidationScriptsPartial" />
+    }

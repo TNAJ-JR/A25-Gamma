@@ -1,0 +1,10 @@
+﻿#panierItems {
+    max-height: 256px;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+
+.card{
+    border-radius : 1rem;
+}
+

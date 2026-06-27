@@ -1,0 +1,207 @@
+﻿@using Projet.Extensions
+@using Projet.Models
+@using Projet.Models.Enums
+@using Projet.Helpers
+@using System.Globalization
+@using System.Linq
+@model List<Commande>   
+
+@{
+    ViewData["Title"] = "Liste des commandes";
+
+    var culture = (CultureInfo)CultureInfo.CreateSpecificCulture("fr-CA").Clone();
+    culture.NumberFormat.CurrencySymbol = "$";
+
+    string? statutFilter = Context.Request.Query["statutFilter"];
+    string? methodeFilter = Context.Request.Query["methodeFilter"];
+    string? emailFilter = Context.Request.Query["emailFilter"];
+    string? minMontantStr = Context.Request.Query["minMontant"];
+    string? maxMontantStr = Context.Request.Query["maxMontant"];
+}
+
+<h1 class="mb-4">Commandes</h1>
+
+@if (TempData["StatusMessage"] != null)
+{
+    <div class="alert alert-info">@TempData["StatusMessage"]</div>
+}
+
+<form method="get" class="row g-3 mb-4">
+    <div class="col-md-3">
+        <label class="form-label">Statut</label>
+        <select name="statutFilter" class="form-select">
+            <option value="">-- Tous --</option>
+            @foreach (var statut in Enum.GetValues(typeof(StatutCommande)).Cast<StatutCommande>())
+            {
+                var value = ((int)statut).ToString();
+                <option value="@value" selected="@(statutFilter == value)">
+                    @statut.GetDisplayName()
+                </option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Méthode de réception</label>
+        <select name="methodeFilter" class="form-select">
+            <option value="">-- Toutes --</option>
+            @foreach (var m in Enum.GetValues(typeof(MethodeReception)).Cast<MethodeReception>())
+            {
+                var value = ((int)m).ToString();
+                <option value="@value" selected="@(methodeFilter == value)">
+                    @m.GetDisplayName()
+                </option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Courriel client</label>
+        <input type="text"
+               name="emailFilter"
+               value="@emailFilter"
+               class="form-control"
+               placeholder="ex : client@gmail.com" />
+    </div>
+
+    <div class="col-md-3">
+        <label class="form-label">Montant min / max</label>
+        <div class="input-group">
+            <input type="number" step="0.01"
+                   name="minMontant"
+                   value="@minMontantStr"
+                   class="form-control"
+                   placeholder="Min $" />
+            <input type="number" step="0.01"
+                   name="maxMontant"
+                   value="@maxMontantStr"
+                   class="form-control"
+                   placeholder="Max $" />
+        </div>
+    </div>
+
+    <div class="col-md-12 d-flex justify-content-end">
+        <button type="submit" class="btn btn-secondary me-2">Filtrer</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Réinitialiser</a>
+    </div>
+</form>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert alert-info">Aucune commande trouvée.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle bg-white">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Date</th>
+                    <th>Client (courriel)</th>
+                    <th>Méthode</th>
+                    <th>Statut</th>
+                    <th>Montant total</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td>@c.Id</td>
+                        <td>@c.DateCreation.ToLocalTime().ToString("yyyy-MM-dd' / 'HH:mm")</td>
+                        <td>@c.AdresseCourriel</td>
+                        <td>
+                            @(
+                                c.MethodeReception == MethodeReception.EnMagasin ? "En magasin" :
+                                c.MethodeReception == MethodeReception.Cueillette ? "Cueillette" :
+                                "Livraison"
+                                )
+                        </td>
+                        <td>
+                            @(
+                                c.MethodeReception == MethodeReception.EnMagasin
+                                ? StatutCommande.Completee.GetDisplayName()
+                                : c.Statut.GetDisplayName()
+                                )
+                        </td>
+
+                        <td>@c.MontantTotal.ToCAD()</td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-secondary">
+                                Détails
+                            </a>
+                        </td>
+
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+    
+@{
+    var page = (int)(ViewBag.Page ?? 1);
+    var pageSize = (int)(ViewBag.PageSize ?? 20);
+    var total = (int)(ViewBag.Total ?? 0);
+    var totalPages = (int)(ViewBag.TotalPages ?? 1);
+    
+    if (totalPages > 1)
+    {
+        string PageUrl(int i) => Url.Action("Index", new
+        {
+            statutFilter = ViewBag.StatutFilter,
+            methodeFilter = ViewBag.MethodeFilter,
+            emailFilter = ViewBag.EmailFilter,
+            minMontant = ViewBag.MinMontant,
+            maxMontant = ViewBag.MaxMontant,
+            page = i,
+            pageSize = pageSize
+        });
+
+        const int windowSize = 7;
+        int half = windowSize / 2;
+        int start = Math.Max(1, page - half);
+        int end = Math.Min(totalPages, start + windowSize - 1);
+        if (end - start + 1 < windowSize)
+        {
+            start = Math.Max(1, end - windowSize + 1);
+        }
+
+        bool hasPrev = page > 1;
+        bool hasNext = page < totalPages;
+        
+        <nav class="mt-4" aria-label="Pagination commandes">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(hasPrev ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasPrev ? PageUrl(1) : "#")">&laquo;&laquo;</a>
+                </li>
+                <li class="page-item @(hasPrev ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasPrev ? PageUrl(page - 1) : "#")">&laquo;</a>
+                </li>
+                @if (start > 1)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+                @for (int i = start; i <= end; i++)
+                {
+                    var active = i == page ? "active" : "";
+                    <li class="page-item @active">
+                        <a class="page-link" href="@PageUrl(i)">@i</a>
+                    </li>
+                }
+                @if (end < totalPages)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+                <li class="page-item @(hasNext ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasNext ? PageUrl(page + 1) : "#")">&raquo;</a>
+                </li>
+                <li class="page-item @(hasNext ? "" : "disabled")">
+                    <a class="page-link px-3" href="@(hasNext ? PageUrl(totalPages) : "#")">&raquo;&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+    }
+}

@@ -1,0 +1,291 @@
+﻿@using Projet.Extensions
+@using Projet.ViewModels
+@using System.Globalization
+@using Projet.ViewModels.Resultat
+@model ResultsIndexViewModel
+@{
+    ViewData["Title"] = "Résultats";
+    var shownQuery = Model?.Query ?? "";
+    var total = Model?.TotalCount ?? 0;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/page-resultat.css" asp-append-version="true" />
+}
+
+<section class="results-page">
+    <div class="results-hero">
+
+     
+        <div class="results-topbar d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+            @if (Model != null && Model.IsAdvancedSearch)
+            {
+                <a class="btn btn-advanced" asp-action="Index" asp-controller="RechercheAvancee">Retour</a>
+            } else
+            {
+                <a class="btn btn-advanced" asp-action="Index" asp-controller="Home">Retour</a>
+            }
+        </div>
+
+      
+        <div class="mt-3">
+            <div class="results-controls-panel">
+                <form asp-controller="Results" asp-action="Index" method="get" class="controls-row">
+                    <input type="hidden" name="q" value="@shownQuery" />
+                    @if(Model != null && Model.IsAdvancedSearch)
+                    {
+                        <input type="hidden" name="advanced" value="true" />
+                    }
+
+                    <div class="control">
+                        <label class="form-label m-0 results-label">Trier par :</label>
+                        <select name="sort" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                            <option value="nom" selected="@(Model?.Sort == "nom" ? "selected" : null)">Nom</option>
+                            <option value="cmc" selected="@(Model?.Sort == "cmc" ? "selected" : null)">Coût en mana</option>
+                            <option value="prix" selected="@(Model?.Sort == "prix" ? "selected" : null)">Prix</option>
+                        </select>
+                    </div>
+
+                    <div class="control">
+                        <label class="form-label m-0 results-label">Ordre :</label>
+                        <select name="order" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                            <option value="asc" selected="@(Model?.Order == "asc" ? "selected" : null)">Croissant</option>
+                            <option value="desc" selected="@(Model?.Order == "desc" ? "selected" : null)">Décroissant</option>
+                        </select>
+                    </div>
+
+                    <div class="control">
+                        <label class="form-label m-0 results-label">Afficher :</label>
+                        <select name="show" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                            <option value="toutes" selected="@(string.IsNullOrEmpty(Model?.Affichage) || Model?.Affichage == "toutes" ? "selected" : null)">Toutes</option>
+                            <option value="stock" selected="@(Model?.Affichage == "stock" ? "selected" : null)">En inventaire</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <hr class="lign-color">
+        
+        <div class="row g-3 g-md-4 mt-3 result-hover">
+            <div>
+                    @if (Model != null && Model.IsAdvancedSearch)
+                    {
+                        <h1 class="results-heading results-heading-lead">
+                            Résultats (@total) :
+                         </h1>
+                    }
+                    else
+                    {
+                        @if(shownQuery == "")
+                        {
+                        <h1 class="results-heading results-heading-lead">
+                            Nos produits (@total)
+                        </h1>
+                           
+                        }
+                        else
+                        {
+                        <h1 class="results-heading results-heading-lead">
+                            Résultats pour « @shownQuery » (@total) :
+                        </h1>
+                        }
+                    }
+            </div>
+
+            @if (Model?.Cartes != null && Model.Cartes.Any())
+            {
+                foreach (var item in Model.Cartes)
+                {
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-3 mb-4">
+                        <article class="result-card d-flex flex-column p-3 h-100 @(item.EstFoil ? "foil-article" : "")">
+                            <a asp-controller="Carte" asp-action="Details" asp-route-foreignDataId="@item.ForeignDataId" asp-route-foil="@item.EstFoil" class="text-decoration-none text-dark">
+                                <h2 class="h5 fw-bold mb-2 text-center">@item.NomCarte
+                                    @if (item.EstFoil)
+                                    {
+                                        <span class="text-dark ms-1" title="Carte Foil">★</span>
+                                    }
+                                </h2>
+                                <div class="mb-3 @(item.EstFoil ? "foil-card" : "")">
+                                    <img src="@item.UrlImage" alt="@item.NomCarte"
+                                         class="img-fluid result-card-img flex-grow-1" />
+                                </div>
+                                @if (item.PourcentageRabais > 0)
+                                {
+                                    <h4 class="card-price mb-2 mx-auto text-center">
+                                        <span class="original-price text-muted" style="text-decoration:line-through;">
+                                            @item.PrixBase.ToString("C", new CultureInfo("fr-CA"))
+                                        </span>
+                                        <span class="discount-price fw-bold ms-2">
+                                            @item.Prix.ToString("C", new CultureInfo("fr-CA"))
+                                        </span>
+                                        <span class="discount-percentage ms-2 text-danger">-@item.PourcentageRabais%</span>
+                                    </h4>
+                                }
+                                else
+                                {
+                                    <h4 class="card-price mb-2 mx-auto text-center">@item.Prix.ToString("C", new CultureInfo("fr-CA"))</h4>
+                                }
+                            </a>
+                            
+                            @if (item.InventaireCarteId.HasValue && item.Quantite > 0)
+                            {
+                                <form asp-controller="Panier" asp-action="Ajouter" method="post" class="mt-auto">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="inventaireCarteId" value="@item.InventaireCarteId.Value" />
+                                    
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <div class="qty-input d-flex flex-shrink-0">
+                                            <button class="qty-count qty-count--minus" type="button" onclick="decrementQty(this)">-</button>
+                                            <input class="product-qty" type="number" name="quantite" min="1"
+                                                    max="@item.MaxParClient" value="1" style="width: 50px; text-align: center;">
+                                            <button class="qty-count qty-count--add" type="button" onclick="incrementQty(this)">+</button>
+                                        </div>
+                                        
+                                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+                                            <i class="bi bi-cart-plus"></i> Ajouter
+                                        </button>
+                                    </div>
+                                    
+                                    @if (item.Quantite > 0)
+                                    {
+                                        <small class="text-muted d-block text-center">
+                                            @item.Quantite en stock
+                                            @if (item.MaxParClient <= item.Quantite)
+                                            {
+                                                <span> • Limite de @item.MaxParClient</span>
+                                            }
+                                        </small>
+                                    }
+                                </form>
+                            }
+                            else
+                            {
+                                <div class="mt-auto">
+                                    <small class="text-muted d-block text-center">Rupture de stock</small>
+                                </div>
+                            }
+                        </article>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="col-12">
+                    <div class="alert alert-light border" role="status">
+                        Aucun résultat à afficher pour le moment.
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Pagination -->
+        @if ((Model?.TotalPages ?? 0) > 1)
+        {
+            <nav class="mt-4" aria-label="Pagination résultats">
+                <ul class="pagination justify-content-center">
+                    @{
+                        var page = Model?.Page ?? 1;
+                        var totalPages = Model?.TotalPages ?? 1;
+
+                        string PageUrl(int i) => Url.Action("Index", "Results", new
+                        {
+                            q = shownQuery,
+                            advanced = Model?.IsAdvancedSearch,
+                            sort = Model?.Sort,
+                            order = Model?.Order,
+                            show = Model?.Affichage,
+                            page = i
+                        });
+
+                        const int windowSize = 7;
+                        int half = windowSize / 2;
+                        int start = Math.Max(1, page - half);
+                        int end = Math.Min(totalPages, start + windowSize - 1);
+                        if (end - start + 1 < windowSize)
+                        {
+                            start = Math.Max(1, end - windowSize + 1);
+                        }
+
+                        bool hasPrev = page > 1;
+                        bool hasNext = page < totalPages;
+                    }
+
+                    <li class="page-item @(hasPrev ? "" : "disabled")">
+                        <a class="page-link px-3" href="@(hasPrev ? PageUrl(1) : "#")">&laquo;&laquo;</a>
+                    </li>
+
+                    <li class="page-item @(hasPrev ? "" : "disabled")">
+                        <a class="page-link px-3" href="@(hasPrev ? PageUrl(page - 1) : "#")">&laquo;</a>
+                    </li>
+
+                    @if (start > 1)
+                    {
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                    }
+
+                    @for (int i = start; i <= end; i++)
+                    {
+                        var active = i == page ? "active" : "";
+                        <li class="page-item @active">
+                            <a class="page-link" href="@PageUrl(i)">@i</a>
+                        </li>
+                    }
+
+                    @if (end < totalPages)
+                    {
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                    }
+
+                    <li class="page-item @(hasNext ? "" : "disabled")">
+                        <a class="page-link px-3" href="@(hasNext ? PageUrl(page + 1) : "#")">&raquo;</a>
+                    </li>
+
+                    <li class="page-item @(hasNext ? "" : "disabled")">
+                        <a class="page-link px-3" href="@(hasNext ? PageUrl(totalPages) : "#")">&raquo;&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        function incrementQty(btn) {
+            const input = btn.previousElementSibling;
+            const max = parseInt(input.max) || 999;
+            let val = parseInt(input.value) || 1;
+            if (val < max) {
+                input.value = val + 1;
+            }
+        }
+
+        function decrementQty(btn) {
+            const input = btn.nextElementSibling;
+            let val = parseInt(input.value) || 1;
+            if (val > 1) {
+                input.value = val - 1;
+            }
+        }
+
+        // Gérer l'ajout au panier pour les invités
+        document.querySelectorAll('form[action*="/Panier/Ajouter"]').forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+                try {
+                    const isSignedIn = !!document.getElementById('logoutForm');
+                    if (isSignedIn) return;
+
+                    const qtyInput = form.querySelector('input[name="quantite"]');
+                    const q = parseInt(qtyInput?.value || '1', 10);
+                    if (window.bumpGuestCart && Number.isFinite(q) && q > 0) {
+                        window.bumpGuestCart(q);
+                    }
+                } catch (err) {
+                    console.error('Erreur lors de l\'ajout au panier:', err);
+                }
+            });
+        });
+    </script>
+}

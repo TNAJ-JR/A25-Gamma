@@ -1,0 +1,144 @@
+﻿@using Projet.Helpers
+@model Projet.ViewModels.Commande.RemboursementViewModel
+@{
+    ViewData["Title"] = $"Remboursement - Commande #{Model.CommandeId}";
+}
+
+<h2 class="mb-3">Remboursement - Commande #@Model.CommandeId</h2>
+
+<div class="card mb-4 bg-white">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <span><strong>Méthode de réception :</strong> @Model.MethodeReception.GetDisplayName()</span>
+            </div>
+            <div class="col-md-4">
+                <span><strong>Statut :</strong> @Model.Statut.GetDisplayName()</span>
+            </div>
+            <div class="col-md-4">
+                <span><strong>Dernier remboursement fait par :</strong> @(Model.DernierEmployeNom ?? "—")</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form asp-action="EffectuerRemboursement" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="CommandeId"/>
+
+    @if (ViewData.ModelState.ContainsKey(string.Empty))
+    {
+        var globalErrors = ViewData.ModelState[string.Empty].Errors;
+
+        if (globalErrors.Count > 0)
+        {
+            <div class="alert alert-danger">
+                @foreach (var err in globalErrors)
+                {
+                    <div>@err.ErrorMessage</div>
+                }
+            </div>
+        }
+    }
+
+    @if (!Model.Lignes.Any())
+    {
+        <div class="alert alert-warning"Aucune ligne pour cette commande.></div>
+    }
+    else
+    {
+        <div class="table-responsive mb-4 text-center">
+            <table class="table table-bordered bg-white">
+                <thead>
+                    <tr>
+                        <th>Image</th>
+                        <th>Carte</th>
+                        <th>Langue</th>
+                        <th>Condition</th>
+                        <th>Finition</th>
+                        <th>Quantité commandée</th>
+                        <th>Quantité remboursée</th>
+                        <th>Quantité à rembourser</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for(int i = 0; i < Model.Lignes.Count; i++)
+                    {
+                        var ligne = Model.Lignes[i];
+   
+                        <tr>
+                            <input type="hidden" asp-for="Lignes[i].CommandeLigneId" />
+                            <input type="hidden" asp-for="Lignes[i].NomCarte" />
+                            <input type="hidden" asp-for="Lignes[i].Langue"/>
+                            <input type="hidden" asp-for="Lignes[i].NumeroCarte" />
+                            <input type="hidden" asp-for="Lignes[i].Condition" />
+                            <input type="hidden" asp-for="Lignes[i].EstFoil" />
+                            <input type="hidden" asp-for="Lignes[i].UrlImage" />
+                            <input type="hidden" asp-for="Lignes[i].QuantiteComandee" />
+                            <input type="hidden" asp-for="Lignes[i].QuantiteDejaRemboursee" />
+                            <input type="hidden" asp-for="Lignes[i].PrixUnitaireAvecTaxes" />
+                            <td>
+                                @if (!string.IsNullOrEmpty(ligne.UrlImage))
+                                {
+                                    <img style="width:120px;" src="@ligne.UrlImage" alt="@ligne.NomCarte" class="img-fluid"/>
+                                }
+                            </td>
+                            <td>
+                                <strong>@ligne.NomCarte</strong><br />
+                                <small>#@ligne.NumeroCarte</small>
+                            </td>
+                            <td>@ligne.Langue</td>
+                            <td>@ligne.Condition</td>
+                            <td>@(ligne.EstFoil ? "Foil" : "Non foil")</td>
+                            <td>@ligne.QuantiteComandee</td>
+                            <td>
+                                <span class="@(ligne.QuantiteDejaRemboursee > 0 ? "text-danger" : "")">
+                                    @ligne.QuantiteDejaRemboursee
+                                </span>
+                            </td>
+                            <td>
+                                @if(ligne.QuantiteRestante > 0)
+                                {
+                                    <input type="number" asp-for="Lignes[i].QuantiteARembourser" class="form-control" min="0" max="@ligne.QuantiteRestante" />
+                                    <span asp-validation-for="Lignes[i].QuantiteARembourser" class="text-danger"></span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="card mb-4 bg-white">
+            <div class="card-body">
+                <div class="mb-3">
+                    <label asp-for="Raison" class="form-label">Raison du remboursement</label>
+                    <textarea asp-for="Raison" class="form-control" rows="3" placeholder="Ex: Produit endommagé, demande du client, etc. "></textarea>
+                    <span asp-validation-for="Raison" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between mt-4">
+        <a asp-action="Details" asp-route-id="@Model.CommandeId" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Retour aux détails
+        </a>
+
+        @if (Model.Lignes.Any(l => l.QuantiteRestante > 0))
+        {
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-cash-coin me-2"></i>Effectuer le remboursement
+            </button>
+        }
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+

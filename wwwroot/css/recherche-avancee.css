@@ -1,0 +1,32 @@
+﻿.main-container {
+    background-color: rgb(245,241,231);
+}
+.select2-container {
+    width: 100% !important;
+}
+
+.section-divider {
+    display: flex;
+    align-items: center;
+    color: black;
+    margin: 1.5rem 0;
+}
+
+    .section-divider::after {
+        content: "";
+        flex: 1;
+        border-bottom: 1px dotted black;
+        margin-left: 0.75em;
+    }
+
+.mana-symbol {
+    width: 32px;
+    height: 32px;
+    margin-left: 4px; /* espace entre checkbox et image */
+}
+
+.btn-rechercher {
+    background-color: #8D4530;
+    color: white;
+    border: none;
+}

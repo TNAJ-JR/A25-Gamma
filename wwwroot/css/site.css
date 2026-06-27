@@ -1,0 +1,97 @@
+﻿* {
+    font-family: "Raleway", sans-serif;
+}
+
+.header-footer-colors {
+    background-color: #8D4530; /*Couleur de fond d'écran du header et footer (BRUN FONCÉ)*/
+    color: white;
+}
+
+.footer-flexbox {
+    display: flex;
+    padding: 10px;
+    justify-content: space-between;
+    flex-wrap : wrap;
+    gap : 10px;
+}
+
+.header-onglet {
+    border-left: 1px solid black;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 55px;
+    margin: 2px;
+    padding-block: 0px;
+    padding-left : 1em;
+    padding-right : 0.5em;
+    white-space: nowrap;
+    border-radius: unset;
+}
+
+    .header-onglet:hover {
+        color: black;
+        background-color: rgba(241,235,220, 0.7);
+        text-decoration: underline;
+    }
+
+#logout {
+    border : none;
+    border-left: 1px solid black;
+    width : 100%;
+}
+
+#logout:hover{
+    text-decoration : underline;
+}
+
+.header-onglet-img {
+    height: 50px;
+    align-self: end;
+}
+
+.a_propos{
+    margin-right : 3%;
+}
+
+html {
+    font-size: 14px;
+}
+
+@media (min-width: 768px) {
+    html {
+        font-size: 16px;
+    }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+    position: relative;
+    min-height: 100%;
+}
+
+body {
+    position : relative;
+    min-height : 75vh;
+    background-color: #F1EBDC; /*Couleur de fond d'écran du body (BEIGE PÂLE)*/
+}
+
+#suggestions {
+    position: absolute; /* se superpose, pas dans le flux */
+    text-align : left;
+    top: 100%;
+    left: 0;
+}
+
+    #suggestions li {
+        padding: 8px;
+        cursor: pointer;
+    }
+
+        #suggestions li:hover {
+            background: #f0f0f0; /* effet hover */
+        }
+

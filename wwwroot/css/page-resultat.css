@@ -1,0 +1,271 @@
+﻿:root {
+    --brand: #8D4530;
+    --accent: #F1EBDC;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --btn-grey: #6C767D;
+}
+
+.results-page {
+    color: var(--text);
+}
+
+.lign-color {
+    height: 2px; /* épaisseur */
+    background-color: black;
+}
+
+.results-topbar .btn-accueil,
+.results-topbar .btn-advanced {
+    background: var(--btn-grey);
+    color: #fff !important;
+    border: none;
+    border-radius: 5px;
+    padding: .5rem 1rem;
+    text-decoration: none;
+}
+
+.result-hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    padding-bottom : 5%;
+}
+
+    .results-topbar .btn-accueil {
+    font-size: 16px;
+}
+
+.results-topbar .btn-advanced {
+    font-size: 16px;
+}
+
+    .results-topbar .btn-accueil:hover,
+    .results-topbar .btn-advanced:hover {
+        filter: brightness(0.95);
+    }
+
+/* Titre */
+.results-heading {
+    font-size: 23px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.results-controls-panel {
+    border: 2px solid rgba(0, 0, 0, 0.25); 
+    background: transparent; 
+    border-radius: 6px;
+    padding: 12px 16px;
+}
+
+.controls-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: nowrap; 
+    overflow-x: auto; 
+}
+
+.control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.results-label {
+    font-size: 18px;
+    margin: 0;
+}
+
+.results-controls-sep {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 2px solid #000; 
+    font-weight: 600;
+}
+
+/* ===== Cartes ===== */
+.card-title {
+    text-align: center;
+}
+
+.col-4cards {
+    flex: 0 0 25%;
+    max-width: 25%;
+}
+
+    .col-4cards a {
+        text-decoration: none;
+        color: black;
+        font-weight: bold;
+    }
+
+.result-card {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background : #fff;
+    transition: box-shadow .2s ease;
+    box-sizing: border-box;
+    z-index : 0;
+}
+
+    .result-card:hover {
+        transform: translateY(-6px) scale(1.03);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        z-index: 5;
+    }
+
+    .result-card .badge-cat {
+        background: #F1EBDC;
+        color: #6b4a3c;
+        border-radius: 999px;
+        padding: .25rem .6rem;
+        font-weight: 600;
+    }
+
+    .result-card .meta {
+        color: var(--muted);
+        font-size: .9rem;
+    }
+
+    .result-card .btn-primary {
+        background: var(--brand);
+        border-color: var(--brand);
+    }
+
+    .result-card .btn-outline {
+        border-color: var(--brand);
+        color: var(--brand);
+    }
+
+        .result-card .btn-outline:hover {
+            background: var(--brand);
+            color: #fff;
+        }
+
+/* Effet foil uniquement si la carte est foil */
+.foil-card {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    display: block;
+    width: fit-content;
+    margin: 0 auto;
+    line-height: 0;
+    isolation: isolate;
+    
+}
+
+    .foil-card img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 8px;
+    }
+
+    .foil-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 10px;
+        pointer-events: none;
+        background: linear-gradient( 120deg, transparent 40%, rgba(255, 255, 255, 0.35) 50%, transparent 60% );
+        background-size: 200% 200%;
+        mix-blend-mode: screen;
+        animation: foilGlow 5s linear infinite;
+        opacity: 1;
+        z-index: 1;
+    }
+
+@keyframes foilGlow {
+    0% {
+        background-position: 200% 0%;
+    }
+    100% {
+        background-position: -200% 0%;
+    }
+}
+
+.foil-article {
+    background: linear-gradient(-45deg, rgba(233,238,82,0.5), rgba(231,60,126,0.5), rgba(35,166,213,0.5), rgba(35,213,171,0.5));
+}
+
+.pagination .page-link {
+    color: var(--brand);
+}
+
+.pagination .page-item.active .page-link {
+    background: var(--brand);
+    border-color: var(--brand);
+}
+
+/* Styles pour les contrôles de quantité */
+.qty-input {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.qty-count {
+    background: var(--accent);
+    border: none;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-weight: bold;
+    user-select: none;
+    transition: background-color 0.2s;
+}
+
+.qty-count:hover {
+    background: #e0d5c0;
+}
+
+.qty-count:active {
+    background: #d0c5b0;
+}
+
+.product-qty {
+    border: none;
+    width: 50px;
+    text-align: center;
+    font-weight: 600;
+    padding: 0;
+    margin: 0;
+    -moz-appearance: textfield;
+}
+
+.product-qty::-webkit-outer-spin-button,
+.product-qty::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.product-qty[type=number] {
+    -moz-appearance: textfield;
+}
+
+/* Fond identique pour les cartes foil (même apparence que non-foil) */
+.foil-article .qty-input {
+    background: #fff;
+}
+
+.foil-article .qty-count {
+    background: var(--accent);
+}
+
+.foil-article .product-qty {
+    background: #fff;
+}

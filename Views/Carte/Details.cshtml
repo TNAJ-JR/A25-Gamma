@@ -1,0 +1,336 @@
+@using Projet.ViewModels
+@using Projet.Helpers
+@using System.Globalization
+@model CarteDetailsViewModel
+@{
+    ViewData["Title"] = "Détails de la Carte";
+}
+
+<link rel="stylesheet" href="~/css/carte-details.css" />
+
+<div class="container mt-4">
+    <!-- Bouton Retour -->
+    <div class="row mb-3">
+        <div class="col">
+            <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Section principale des détails de la carte -->
+        <div class="col-lg-12">
+            <div class="card p-4 rounded-3">
+                <div class="row align-items-stretch">
+                    <!-- Image de la carte -->
+                    <div class="col-lg-5">
+                        <div class="card-image-container @(Model.EstFoil ? "foil-card" : "")">
+                            <img src="@Model.ImageUrl" alt="@Model.Nom" class="card-image img-fluid" />
+                        </div>
+                    </div>
+
+                    <!-- Informations de la carte -->
+                    <div class="col-lg-7 d-flex">
+                        <div class="d-flex flex-column justify-content-between flex-grow-1">
+                            <div class="row justify-content-center">
+                                <div class="col-8 col-sm-9 fs-3 text-center">
+                                    <b>@Model.Nom</b>
+                                    @if (Model.EstFoil)
+                                    {
+                                        <span class="text-dark ms-1" title="Carte Foil">★</span>
+                                    }
+                                </div>
+                            </div>
+                            <!--Numeros de la carte -->
+                            <div class="row info-row">
+                                <div class="col-4 col-sm-3 info-label" style="align-self:center">Numéro :</div>
+                                <div class="col-8 col-sm-9">
+                                    <form method="get" asp-action="Details" asp-controller="Carte">
+                                        <input type="hidden" name="foil" value="@(Model.EstFoil ? "true" : "false")" />
+                                        <select name="foreignDataId" onchange="this.form.submit()" class="form-select">
+                                            @foreach (var numero in Model.NumerosDisponibles)
+                                            {
+                                                if (numero.ForeignDataId == Model.ForeignDataId)
+                                                {
+                                                    <option value="@numero.ForeignDataId" selected="selected">@numero.NumeroCarte</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="@numero.ForeignDataId">@numero.NumeroCarte</option>
+                                                }
+                                            }
+                                        </select>
+                                    </form>
+                                </div>
+                            </div>
+                            <!-- Finition (Foil / Non-Foil) -->
+                            <form method="get" asp-action="Details" asp-controller="Carte" class="row info-row mb-3 align-items-center">
+                                <input type="hidden" name="foreignDataId" value="@Model.ForeignDataId" />
+                                <div class="col-4 col-sm-3 info-label">Finition :</div>
+                                <div class="col-8 col-sm-9 d-flex gap-3">
+                                    <button type="submit" name="foil" value="true"
+                                            class="btn btn-outline-secondary @(Model.EstFoil ? "active" : "")"
+                                    @(Model.Afoil ? "" : "disabled")>
+                                        Foil
+                                    </button>
+
+                                    <button type="submit" name="foil" value="false"
+                                            class="btn btn-outline-secondary @(!Model.EstFoil ? "active" : "")"
+                                    @(Model.ANonFoil ? "" : "disabled")>
+                                        Non-Foil
+                                    </button>
+                                </div>
+                            </form>
+
+                            @if (!string.IsNullOrEmpty(Model.Pt))
+                            {
+                                <div class="row info-row">
+                                    <div class="col-4 col-sm-3 info-label">P/T :</div>
+                                    <div class="col-8 col-sm-9">@Model.Pt</div>
+                                </div>
+                            }
+                            @if (Model.Loyaute.HasValue && Model.Loyaute != 0)
+                            {
+                                <div class="row info-row">
+                                    <div class="col-4 col-sm-3 info-label">Loyauté :</div>
+                                    <div class="col-8 col-sm-9">@Model.Loyaute</div>
+                                </div>
+                            }
+                            <div class="row info-row">
+                                <div class="col-4 col-sm-3 info-label">Série :</div>
+                                <div class="col-8 col-sm-9">
+                                    <div class="d-flex align-items-center gap-2">@Model.Serie</div>
+                                </div>
+                            </div>
+
+                            <div class="row info-row">
+                                <div class="col-4 col-sm-3 info-label">Coût :</div>
+                                <div class="col-8 col-sm-9">
+                                    <div class="d-flex align-items-center">
+                                        <div>@Html.Raw(ManaSymbolHelper.RemplacerSymbolesCoutsMana(Model.Cout))</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row info-row">
+                                <div class="col-4 col-sm-3 info-label">Description :</div>
+                                <div class="col-8 col-sm-9">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <p>
+                                            @Html.Raw(ManaSymbolHelper.RemplacerSymbolesDescription(Model.Description))
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row info-row">
+                                <div class="col-4 col-sm-3 info-label">Type :</div>
+                                <div class="col-8 col-sm-9">@Model.Type</div>
+                            </div>
+
+                            <div class="row info-row">
+                                <div class="col-4 col-sm-3 info-label">Artiste :</div>
+                                <div class="col-8 col-sm-9">@Model.Artiste</div>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(Model.Condition))
+                            {
+                                <div class="row info-row">
+                                    <div class="col-4 col-sm-3 info-label">Condition :</div>
+                                    <div class="col-8 col-sm-9">@Model.Condition</div>
+                                </div>
+                            }
+                            <div class="row info-row">
+                                <div class="col-4 col-sm-3 info-label">Rareté :</div>
+                                <div class="col-8 col-sm-9">
+                                    <span class="badge bg-secondary">@Model.Rarete</span>
+                                </div>
+                            </div>
+
+                            <div class="row info-row">
+                                <div class="col-4 col-sm-3 info-label align-self-center">Langue :</div>
+                                <div class="col-8 col-sm-9">
+                                    <form method="get" asp-action="GetDetailsLangues" asp-controller="Carte">
+                                        <select name="composite" onchange="this.form.submit()" class="form-select">
+                                            @foreach (var langue in Model.LanguesDisponibles)
+                                            {
+                                                var composite = $"{langue.ForeignDataId}:{(langue.EstFoil ? "1" : "0")}";
+                                                <option value="@composite" selected="@(langue.ForeignDataId == Model.ForeignDataId)">@langue.Nom</option>
+                                            }
+                                        </select>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <div class="row info-row" style="border-bottom : none">
+                                <div class="col-4 col-sm-3 info-label">Prix :</div>
+                                @if (Model.PourcentageRabais > 0)
+                                {
+                                    <div class="col-8 col-sm-9 fs-4">
+                                        <span class="original-price text-muted" style="text-decoration:line-through;">
+                                            @Model.PrixBase.ToString("C", new CultureInfo("fr-CA"))
+                                        </span>
+                                        <span class="discount-price fw-bold ms-2 fs-4">
+                                            @Model.Prix.ToString("C", new CultureInfo("fr-CA"))
+                                        </span>
+                                        <span class="discount-percentage ms-2 text-danger fs-4">-@Model.PourcentageRabais%</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="col-8 col-sm-9 mb-0 fw-bold fs-4">@Model.Prix.ToString("C", new CultureInfo("fr-CA"))</span>
+                                }
+                            </div>
+
+                            @if (Model.Quantite != 0)
+                            {
+
+                                <form id="form-ajout-panier" asp-controller="Panier" asp-action="Ajouter" method="post" class=" @(Model.EstFoil ? "foil-form" : "")">
+                                    <input type="hidden" name="inventaireCarteId" value="@Model.InventaireCarteId" />
+
+                                    <div>
+                                        <div class="row g-3 justify-content-center">
+                                            <div class=" col-12 col-md-4 d-flex justify-content-center align-items-center qty-input">
+                                                <button class="qty-count qty-count--minus" data-action="minus" type="button">-</button>
+
+                                                <input class="product-qty" type="number" name="quantite" min="1"
+                                                       max="@(Math.Min(Model.MaxParClient, Model.Quantite))" value="1">
+
+                                                <button class="qty-count qty-count--add" data-action="add" type="button">+</button>
+                                            </div>
+                                            
+                                            <div class="col-12 col-md-4 text-center">
+                                                <button type="submit" class="btn btn-add-cart">
+                                                    <i class="bi bi-cart-plus"></i> Ajouter au panier
+                                                </button>
+                                            </div>
+
+                                            <div class="col 12 col-md-4 text-center">
+                                                <div class="fw-bold">@Model.Quantite en stock</div>
+                                                <small class="text-muted">Limite de @Model.MaxParClient par client</small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    @Html.AntiForgeryToken()
+                                </form>
+                            }
+                            else
+                            {
+                                <div class="action-bar">
+                                    <div class="alert alert-warning d-flex align-items-center" role="alert">
+                                        <i class="bi bi-exclamation-triangle-fill me-3"></i>
+                                        <div>
+                                            <strong>Rupture de stock</strong>
+                                            <p class="mb-0">Cette carte n'est actuellement pas disponible.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Section cartes similaires -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="similar-cards-section">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="section-title">Cartes similaires :</h3>
+                </div>
+
+                <div class="row">
+                    @foreach (var similar in Model.CartesSimilaires)
+                    {
+                        <div class="col-md-3 mb-3">
+                            <div class="similar-card">
+                                <a asp-controller="Carte" asp-action="Details"
+                                   asp-route-foreignDataId="@similar.ForeignDataId"
+                                   asp-route-foil="@(similar.EstFoil ? "true" : "false")"
+                                   class="similar-card-link">
+                                    <div class="similar-card-image-container @(similar.EstFoil ? "foil-similar-card" : "")">
+                                        <img src="@similar.ImageUrl"
+                                             alt="@similar.Nom"
+                                             class="img-fluid similar-card-image" />
+                                    </div>
+                                    <div class="similar-card-info">
+                                        <h6 class="similar-card-name">
+                                            @similar.Nom
+                                            @if (similar.EstFoil)
+                                            {
+                                                <span class="text-dark ms-1" title="Carte Foil">★</span>
+                                            }
+                                        </h6>
+                                        <p class="similar-card-price">
+                                            @if (similar.PourcentageRabais > 0)
+                                            {
+                                                <div class="col-8 col-sm-9 mx-auto">
+                                                    <span class="original-price text-muted" style="text-decoration:line-through;">
+                                                        @similar.PrixBase.ToString("C", new CultureInfo("fr-CA"))
+                                                    </span>
+                                                    <span class="discount-price fw-bold ms-2">
+                                                        @similar.Prix.ToString("C", new CultureInfo("fr-CA"))
+                                                    </span>
+                                                    <span class="discount-percentage ms-2 text-danger">-@similar.PourcentageRabais%</span>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                            <p class="mb-0 fw-bold">@similar.Prix.ToString("C", new CultureInfo("fr-CA"))</p>
+                                            }
+                                        </p>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+   
+<script>
+    document.querySelectorAll(".qty-input").forEach(function(qtyInput) {
+        const minusBtn = qtyInput.querySelector(".qty-count--minus");
+        const addBtn   = qtyInput.querySelector(".qty-count--add");
+        const input    = qtyInput.querySelector(".product-qty");
+
+        minusBtn?.addEventListener("click", function() {
+            let v = parseInt(input.value) || 0;
+            const min = parseInt(input.min);
+            if (v > min) input.value = v - 1;
+        });
+
+        addBtn?.addEventListener("click", function() {
+            let v = parseInt(input.value) || 0;
+            const max = parseInt(input.max);
+            if (v < max) input.value = v + 1;
+        });
+    });
+
+    const addToCartForm = document.querySelector('form[action$="/Panier/Ajouter"], form[asp-action="Ajouter"][asp-controller="Panier"]');
+    if (addToCartForm) {
+        addToCartForm.addEventListener('submit', function () {
+            try {
+                const isSignedIn = !!document.getElementById('logoutForm');
+                if (isSignedIn) return;
+
+                const qtyInput = addToCartForm.querySelector('input[name="quantite"]');
+                const q = parseInt(qtyInput?.value || '1', 10);
+                if (window.bumpGuestCart && Number.isFinite(q) && q > 0) {
+                    window.bumpGuestCart(q);
+                }
+            } catch { }
+        });
+    }
+</script>
+}
+
+

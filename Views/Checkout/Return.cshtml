@@ -1,0 +1,46 @@
+﻿@{
+    ViewData["Title"] = "Vérification du paiement";
+}
+
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg">
+                <div class="card-body p-5 text-center">
+                    <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+                        <span class="visually-hidden">Vérification en cours...</span>
+                    </div>
+                    <h4 class="mb-3">Vérification de votre paiement...</h4>
+                    <p class="text-muted">Veuillez patienter, nous vérifions votre transaction</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    initialize();
+
+    async function initialize() {
+        const sessionId = '@ViewBag.SessionId';
+
+        try {
+            const sessionStatusUrl = '@Url.Action("SessionStatus", "Checkout")';
+            const response = await fetch(sessionStatusUrl + '?session_id=' + encodeURIComponent(sessionId));
+            const session = await response.json();
+
+            if (session.status === 'open') {
+                window.location.replace('@Url.Action("Paiement", "Checkout")');
+            } else if (session.status === 'complete') {
+                window.location.replace('@Url.Action("Success", "Checkout")?session_id=' + encodeURIComponent(sessionId));
+            } else {
+                console.error('Statut de session inconnu:', session.status);
+                window.location.replace('@Url.Action("Index", "Checkout")');
+            }
+        } catch (error) {
+            console.error('Erreur lors de la vérification du paiement:', error);
+            alert('Une erreur est survenue lors de la vérification du paiement.');
+            window.location.replace('@Url.Action("Index", "Checkout")');
+        }
+    }
+</script>

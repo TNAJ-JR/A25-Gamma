@@ -1,0 +1,104 @@
+﻿@page
+@model Projet.Areas.Identity.Pages.Account.RegisterModel
+@{
+    ViewData["Title"] = "Inscription";
+}
+
+<link rel="stylesheet" href="~/css/register.css" />
+
+
+<div class="register-bg">
+    <div class="w-100" style="max-width: 640px;">
+        <!-- Bouton retour -->
+        <a asp-controller="Home" asp-action="Index" style="color:black">Retour</a>
+
+        <!-- Carte d'insciription' -->
+        <div class="card-body card card-register mt-2">
+            <div class="card-header">
+                <h1 class="h5 mb-0">@ViewData["Title"]</h1>
+            </div>
+
+            <div class="card-body p-md-5">
+                 <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+                    <!--Nom et prénom-->
+                    <div class=" row mb-3 ">
+                        <div class="col-md-6">
+                            <label asp-for="Input.Prenom" class="form-label">Prénom</label>
+                            <input asp-for="Input.Prenom" type="text" class="form-control" placeholder="Prénom" />
+                            <span asp-validation-for="Input.Prenom" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Input.Nom" class="form-label"></label>
+                            <input asp-for="Input.Nom" type="text" class="form-control" placeholder="Nom" />
+                            <span asp-validation-for="Input.Nom" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <!-- Adresse courriel-->
+                    <div class="mb-3">
+                        <label asp-for="Input.Email" class="form-label"></label>
+                        <input asp-for="Input.Email" type="text" class="form-control" placeholder="Adresse courriel" />
+                        <span asp-validation-for="Input.Email" class="text-danger"></span>
+                    </div>
+                    
+                    <!--Mot de passe-->
+                    <div class=" row mb-3 ">
+                        <div class="col-md-6">
+                            <label asp-for="Input.Password" class="form-label"></label>
+                            <div class="input-group">
+                                <input asp-for="Input.Password" type="password" class="form-control" id="passwordField" placeholder="Mot de passe" />
+                                <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('passwordField', this)">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <span asp-validation-for="Input.Password" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Input.ConfirmPassword" class="form-label"></label>
+                            <div class= "input-group">
+                                <input asp-for="Input.ConfirmPassword" type="password" class="form-control" id="confirmPasswordField" placeholder="Confirmation de mot de passe" />
+                                <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('confirmPasswordField', this)">
+                                <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="row mt-5">
+                        <div class="col-md-6">
+                            <p>
+                                Vous avez déjà un compte ?
+                                <a asp-area="Identity" asp-page="/Account/Login" style="color:black">Connectez-vous</a>
+                            </p>
+                        </div>
+                        <div class= "d-flex col-md-6 justify-content-end h-100" style="width : 50%">
+                            <button type="submit" class="btn btn-secondary btn-pill">Confirmer</button>
+                        </div>
+                    </div>
+                 </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function togglePassword(inputId, button) {
+            const field = document.getElementById(inputId);
+            const icon = button.querySelector("i");
+
+            if (field.type === "password") {
+                field.type = "text";
+                icon.classList.remove("bi-eye");
+                icon.classList.add("bi-eye-slash");
+            } else {
+                field.type = "password";
+                icon.classList.remove("bi-eye-slash");
+                icon.classList.add("bi-eye");
+            }
+        }
+    </script>
+}

@@ -1,0 +1,75 @@
+﻿@page
+@model CreateAdresseModel
+@{
+    ViewData["Title"] = "Créer une adresse";
+}
+<h1>Créer une adresse</h1>
+<h4>Adresse</h4>
+<hr />
+<div class="container">
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="Input.Numero" class="control-label"></label>
+                    <input asp-for="Input.Numero" class="form-control" type="number" inputmode="numeric" min="0" onkeypress="if(!/[0-9]/.test(event.key)) event.preventDefault();" />
+                    <span asp-validation-for="Input.Numero" class="text-danger"></span>
+                </div>
+                <div class="form-group">
+                    <label asp-for="Input.Rue" class="control-label"></label>
+                    <input asp-for="Input.Rue" class="form-control" />
+                    <span asp-validation-for="Input.Rue" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="Input.Appartement" class="control-label"></label>
+                    <input asp-for="Input.Appartement" class="form-control" type="number" inputmode="numeric" min="0" placeholder="Ex: 4" />
+                    <span asp-validation-for="Input.Appartement" class="text-danger"></span>
+                </div>
+                <div class="form-group">
+                    <label asp-for="Input.Ville" class="control-label"></label>
+                    <input asp-for="Input.Ville" class="form-control" />
+                    <span asp-validation-for="Input.Ville" class="text-danger"></span>
+                </div>
+            </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="Input.ProvinceNom" class="control-label"></label>
+                        <input asp-for="Input.ProvinceNom" class="form-control text-capitalize" />
+                        @*Ces deux inputs sont text-capitalize puisque nous enlevons la majuscule dans l'entrée dans la base de donnée (pour la recherche par nom)*@
+                        <span asp-validation-for="Input.ProvinceNom" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="Input.PaysNom" class="control-label"></label>
+                        <input asp-for="Input.PaysNom" class="form-control text-capitalize" />
+                        <span asp-validation-for="Input.PaysNom" class="text-danger"></span>
+                    </div>
+                </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label asp-for="Input.CodePostal" class="control-label"></label>
+                    <input asp-for="Input.CodePostal" class="form-control text-uppercase" />
+                    <span asp-validation-for="Input.CodePostal" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Input.Description" class="control-label"></label>
+            <textarea asp-for="Input.Description" class="form-control" rows="2" placeholder="Instructions de livraison, etc."></textarea>
+            <span asp-validation-for="Input.Description" class="text-danger"></span>
+        </div>
+        <div class="form-group my-3 d-flex justify-content-between">
+            <button class="btn btn-secondary" type="button" onclick="window.history.back()">Retour</button>
+            <input type="submit" value="Enregistrer" class="btn btn-secondary" />
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
